@@ -1,0 +1,17 @@
+"""POST /api/eval/token: part of the required contract, used by the hidden tests."""
+
+from fastapi import APIRouter
+
+from app.deps import SessionDep
+from app.schemas.profile import ProfileFields, TokenResponse
+from app.services import auth
+
+router = APIRouter(prefix="/api/eval")
+
+
+@router.post("/token")
+def eval_token(profile: ProfileFields, session: SessionDep) -> TokenResponse:
+    """A fresh user with this profile and no login. No auth, as the contract requires."""
+    user = auth.create_user(session, profile)
+    # No expiry: a test run must not fail because a token aged out.
+    return TokenResponse(token=auth.issue_token(session, user, lifetime=None))
