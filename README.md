@@ -84,6 +84,30 @@ Limits: allergens outside the dataset's seven are only matched against dish name
 cart warns about this). Injection detection is pattern-based, so it is one layer;
 confirmation ids and dish rules still apply if a phrase slips through.
 
+## MCP server
+
+Streamable HTTP at `/mcp`, with `Authorization: Bearer <token>` (any login or eval token).
+
+| Tool | Arguments |
+|---|---|
+| `search_restaurants` | `cuisine`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
+| `get_menu` | `restaurant_id`; `veg`, `max_price`, `min_spice`, `max_eta` |
+| `add_to_cart` | `dish_id`; `quantity`, `mode` (`add` or `set`, 0 removes), `replace_cart` |
+| `view_cart` | none |
+| `preview_order` | none; returns `confirmation_id`, valid 5 minutes |
+| `place_order` | `confirmation_id`; `confirm_large_order` above ₹2,000 |
+| `track_order` | `order_id` |
+| `cancel_order` | `order_id` |
+
+A broken rule comes back as a tool error such as `allergen: ...` or `confirmation_expired: ...`.
+
+Try it with MCP Inspector (needs Node). With the server running, put a test token in place
+of `TOKEN`:
+
+```powershell
+npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
+```
+
 ## Demo logins
 
 Created by the seed script. Password: `SEED_PASSWORD` in `.env`
@@ -103,7 +127,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2 | Auth, profile, `/api/eval/token` | Done |
 | 3 | Commerce API and order lifecycle | Done |
 | 4 | Guardrails | Done |
-| 5 | MCP server | Not started |
+| 5 | MCP server | Done |
 | 6 | Genie agent and chat UI | Not started |
 | 7 | Evals | Not started |
 | 8 | Deploy and docs | Not started |
@@ -123,3 +147,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-22 | Phase 2: allergen clean-up, auth service, profile and eval-token routes, tests | Wrote all of it | Review pending |
 | 2026-12-22 | Phase 3: search, menus, cart, confirmation ids, orders, simulator, routes, tests | Wrote all of it | Review pending |
 | 2026-12-22 | Phase 4: guardrail module, trap tests, wiring into search, cart and orders | Wrote all of it | Review pending |
+| 2026-12-22 | Phase 5: MCP server with 8 tools, bearer auth, client tests, Inspector check | Wrote all of it | Review pending |
