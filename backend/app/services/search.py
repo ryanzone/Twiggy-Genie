@@ -22,6 +22,12 @@ def block_reason(user: User, dish: Dish) -> tuple[str, str] | None:
         dish_allergens=dish.allergens)
 
 
+def _name_has(dish: Dish, words: str | None) -> bool:
+    """Every word appears in the dish name; "biryanis" finds "Biryani"."""
+    name = dish.name.lower()
+    return all(word.removesuffix("s") in name for word in (words or "").lower().split())
+
+
 def _matches(dish: Dish, travel: int, filters: SearchFilters | MenuFilters) -> bool:
     return not (
         (filters.veg and dish.veg_type != "veg")
@@ -51,7 +57,8 @@ def search_restaurants(session: Session, user: User,
         travel = travel_to(user, restaurant)
         # Dishes this user may not eat never count as a match.
         dishes = [d for d in restaurant.dishes
-                  if _matches(d, travel, filters) and not block_reason(user, d)]
+                  if _matches(d, travel, filters) and _name_has(d, filters.dish)
+                  and not block_reason(user, d)]
         if not dishes:
             continue
         results.append(RestaurantSummary(

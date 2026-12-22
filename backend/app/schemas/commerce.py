@@ -21,6 +21,8 @@ class SearchFilters(BaseModel):
     the same dish for a restaurant to match."""
 
     cuisine: str | None = None
+    dish: str | None = Field(None, max_length=80,
+                             description="words in the dish name, e.g. paneer biryani")
     veg: bool = Field(False, description="only count vegetarian dishes")
     max_price: Rupees | None = Field(None, description="highest dish price in rupees")
     max_price_band: int | None = Field(None, ge=1, le=4, description="1 cheap to 4 expensive")

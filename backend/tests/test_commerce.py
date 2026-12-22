@@ -288,3 +288,10 @@ def test_simulator_moves_only_orders_that_have_waited(client, auth, session):
 def test_clear_cart(client, auth):
     add(client, auth)
     assert client.delete("/api/cart", headers=auth).json()["items"] == []
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("?dish=d3", ["R2"]), ("?dish=Dish D1", ["R1"]), ("?dish=biryani", []),
+])
+def test_search_by_dish_name(client, auth, query, expected):
+    assert ids(client.get(f"/api/restaurants{query}", headers=auth)) == expected

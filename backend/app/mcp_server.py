@@ -88,6 +88,8 @@ def build_server() -> FastMCP:
     async def search_restaurants(
         ctx: Context,
         cuisine: str | None = None,
+        dish: Annotated[str | None, Field(
+            max_length=80, description="words in the dish name")] = None,
         veg: Annotated[bool, Field(description="only count vegetarian dishes")] = False,
         max_price: Annotated[int | None, Field(gt=0, description="max dish price")] = None,
         max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None,
@@ -102,7 +104,7 @@ def build_server() -> FastMCP:
         the dish filters and safe for the user's diet and allergies."""
         def work(session, user):
             filters = SearchFilters(
-                cuisine=cuisine, veg=veg, max_price=max_price, max_price_band=max_price_band,
+                cuisine=cuisine, dish=dish, veg=veg, max_price=max_price, max_price_band=max_price_band,
                 min_rating=min_rating, min_spice=min_spice, max_eta=max_eta,
                 open_only=open_only, limit=limit)
             return SearchResults(restaurants=search.search_restaurants(session, user, filters))
