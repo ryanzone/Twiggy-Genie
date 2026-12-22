@@ -193,3 +193,14 @@ def test_chat_needs_a_token_and_a_configured_model(client, auth):
 def test_web_page_is_served(client):
     assert "Twiggy Genie" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_code_shows_the_preview_when_the_model_forgets(client, llm, auth, session):
+    llm.script = [[("add_to_cart", {"dish_id": "D1"})], "Added it. Shall I show the preview?"]
+
+    events = say(client, auth, "order dish D1")
+
+    assert tool_names(events) == ["add_to_cart", "preview_order"]
+    assert "Reply yes" in reply(events)
+    say(client, auth, "yes")
+    assert [o.total for o in orders(session)] == [200]

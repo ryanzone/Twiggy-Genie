@@ -139,10 +139,16 @@ class Turn:
         system = {"role": "system", "content": "\n".join(notes)}
         new = [{"role": "user", "content": text}]
         definitions = await self.tools.definitions(exclude=HIDDEN_FROM_MODEL)
+        cart_changed = False
 
         for _ in range(MAX_MODEL_CALLS):
             reply = await self.ask_model([system, *conversation.history, *new], definitions)
             if not reply.tool_calls:
+                # The model changed the cart but forgot the preview: code shows it.
+                if cart_changed:
+                    ok, preview = await self.call("preview_order", {})
+                    if ok:
+                        return self.await_yes(new, preview)
                 self.remember(new, reply.text)
                 return reply.text
             new.append({"role": "assistant", "content": reply.text or None, "tool_calls": [
@@ -152,8 +158,8 @@ class Turn:
             preview = None
             for call in reply.tool_calls:
                 ok, data = await self.run_model_call(call.name, call.arguments)
-                if call.name == "add_to_cart":
-                    preview = None  # the cart changed after it
+                if ok and call.name == "add_to_cart":
+                    preview, cart_changed = None, bool(data["items"])
                 if ok and call.name == "preview_order":
                     preview = data
                     data = {"preview": "shown to the user, waiting for their yes",
@@ -161,16 +167,20 @@ class Turn:
                 new.append({"role": "tool", "tool_call_id": call.id,
                             "content": compact(data if ok else {"error": data})})
             if preview:
-                conversation.pending = Pending(
-                    preview["confirmation_id"], preview["cart"]["total"],
-                    preview["cart"]["needs_extra_confirmation"])
-                summary = self.summarise(preview)
-                self.remember(new, summary)
-                return summary
+                return self.await_yes(new, preview)
 
         answer = "I could not finish that. Could you tell me more exactly what you want?"
         self.remember(new, answer)
         return answer
+
+    def await_yes(self, new: list[dict], preview: dict) -> str:
+        """Show the preview and remember its id until the user's next message."""
+        self.conversation.pending = Pending(
+            preview["confirmation_id"], preview["cart"]["total"],
+            preview["cart"]["needs_extra_confirmation"])
+        summary = self.summarise(preview)
+        self.remember(new, summary)
+        return summary
 
     async def ask_model(self, messages: list[dict], definitions: list[dict]) -> LLMReply:
         self.stats["model_calls"] += 1
