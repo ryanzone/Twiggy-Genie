@@ -7,10 +7,16 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.guardrails import (
+    is_over_budget,
+    needs_extra_confirmation,
+    safe_name,
+    unverifiable_allergens,
+)
 from app.models import Cart, CartItem, Dish, Restaurant, User
 from app.schemas.commerce import MAX_QUANTITY, CartChange, CartLine, CartView
 from app.services.errors import CommerceError
-from app.services.search import travel_to
+from app.services.search import block_reason, travel_to
 
 
 def lock_cart(session: Session, user: User) -> Cart:
@@ -41,6 +47,34 @@ def check_can_order_from(user: User, restaurant: Restaurant) -> None:
             f"{restaurant.name} is in {restaurant.city}; your address is in {user.city}")
 
 
+def check_dish_allowed(user: User, dish: Dish) -> None:
+    """Allergen and diet rules. Called on add, on preview and on place."""
+    blocked = block_reason(user, dish)
+    if blocked:
+        code, why = blocked
+        name = safe_name(dish.name, f"dish {dish.id} name")
+        raise CommerceError(code, f"{name} ({dish.id}) {why}")
+
+
+def check_cart_allowed(user: User, cart: Cart) -> None:
+    for item in cart.items:
+        check_dish_allowed(user, item.dish)
+
+
+def _warnings(user: User, total: int, items: list[CartItem]) -> list[str]:
+    warnings = []
+    if is_over_budget(total, user.budget):
+        warnings.append(f"total {total} is over your budget of {user.budget}")
+    for item in items:
+        blocked = block_reason(user, item.dish)
+        if blocked:  # the profile changed after the dish was added
+            warnings.append(f"remove {item.dish_id}: it {blocked[1]}")
+    unknown = unverifiable_allergens(user.allergens)
+    if unknown:
+        warnings.append(f"we have no allergen data for: {', '.join(unknown)}")
+    return warnings
+
+
 def empty_cart(cart: Cart) -> None:
     cart.items.clear()
     cart.restaurant_id = None
@@ -49,19 +83,25 @@ def empty_cart(cart: Cart) -> None:
 def view_of(session: Session, user: User, cart: Cart | None) -> CartView:
     if cart is None or not cart.items:
         return CartView(restaurant_id=None, restaurant_name=None, items=[],
-                        total=0, eta_minutes=None)
+                        total=0, eta_minutes=None, budget=user.budget)
     restaurant = session.get(Restaurant, cart.restaurant_id)
     items = sorted(cart.items, key=lambda i: i.dish_id)
     lines = [
-        CartLine(dish_id=i.dish_id, name=i.dish.name, unit_price=i.dish.price,
+        CartLine(dish_id=i.dish_id, name=safe_name(i.dish.name, f"dish {i.dish_id} name"),
+                 unit_price=i.dish.price,
                  quantity=i.quantity, line_total=i.dish.price * i.quantity)
         for i in items
     ]
+    total = sum(line.line_total for line in lines)
     return CartView(
         restaurant_id=restaurant.id,
-        restaurant_name=restaurant.name,
+        restaurant_name=safe_name(restaurant.name, f"restaurant {restaurant.id} name"),
         items=lines,
-        total=sum(line.line_total for line in lines),
+        total=total,
+        budget=user.budget,
+        over_budget=is_over_budget(total, user.budget),
+        needs_extra_confirmation=needs_extra_confirmation(total),
+        warnings=_warnings(user, total, items),
         # Dishes cook in parallel, so the slowest one decides.
         eta_minutes=max(i.dish.prep_minutes for i in items) + travel_to(user, restaurant),
     )
@@ -88,6 +128,7 @@ def change_cart(session: Session, user: User, change: CartChange) -> CartView:
         return view_of(session, user, cart)
 
     check_can_order_from(user, dish.restaurant)
+    check_dish_allowed(user, dish)
     if cart.items and cart.restaurant_id != dish.restaurant_id:
         if not change.replace_cart:
             raise CommerceError(

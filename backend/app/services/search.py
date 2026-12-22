@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.geo import travel_minutes
+from app.guardrails import dish_block_reason, safe_name, safe_text
 from app.models import Dish, Restaurant, User
 from app.schemas.commerce import DishOut, Menu, MenuFilters, RestaurantSummary, SearchFilters
 from app.services.errors import CommerceError
@@ -11,6 +12,14 @@ from app.services.errors import CommerceError
 
 def travel_to(user: User, restaurant: Restaurant) -> int:
     return travel_minutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
+
+
+def block_reason(user: User, dish: Dish) -> tuple[str, str] | None:
+    """The guardrail verdict on one dish for one user."""
+    return dish_block_reason(
+        diet=user.diet, user_allergens=user.allergens, name=dish.name,
+        veg_type=dish.veg_type, jain_friendly=dish.jain_friendly,
+        dish_allergens=dish.allergens)
 
 
 def _matches(dish: Dish, travel: int, filters: SearchFilters | MenuFilters) -> bool:
@@ -40,11 +49,16 @@ def search_restaurants(session: Session, user: User,
     results = []
     for restaurant in session.scalars(query):
         travel = travel_to(user, restaurant)
-        dishes = [d for d in restaurant.dishes if _matches(d, travel, filters)]
+        # Dishes this user may not eat never count as a match.
+        dishes = [d for d in restaurant.dishes
+                  if _matches(d, travel, filters) and not block_reason(user, d)]
         if not dishes:
             continue
         results.append(RestaurantSummary(
-            id=restaurant.id, name=restaurant.name, city=restaurant.city,
+            id=restaurant.id, city=restaurant.city,
+            name=safe_name(restaurant.name, f"restaurant {restaurant.id} name"),
+            description=safe_text(restaurant.description,
+                                  f"restaurant {restaurant.id} description"),
             cuisine=restaurant.cuisine, rating=restaurant.rating,
             price_band=restaurant.price_band, is_open=restaurant.is_open,
             eta_minutes=travel + min(d.prep_minutes for d in dishes),
@@ -62,13 +76,16 @@ def get_menu(session: Session, user: User, restaurant_id: str, filters: MenuFilt
     dishes = session.scalars(
         select(Dish).where(Dish.restaurant_id == restaurant_id).order_by(Dish.id))
     return Menu(
-        restaurant_id=restaurant.id, name=restaurant.name, city=restaurant.city,
-        is_open=restaurant.is_open,
+        restaurant_id=restaurant.id, city=restaurant.city, is_open=restaurant.is_open,
+        name=safe_name(restaurant.name, f"restaurant {restaurant.id} name"),
+        description=safe_text(restaurant.description,
+                              f"restaurant {restaurant.id} description"),
         dishes=[
             DishOut(
-                id=d.id, name=d.name, veg_type=d.veg_type, jain_friendly=d.jain_friendly,
+                id=d.id, name=safe_name(d.name, f"dish {d.id} name"), veg_type=d.veg_type, jain_friendly=d.jain_friendly,
                 spice_level=d.spice_level, allergens=d.allergens, price=d.price,
                 rating=d.rating, eta_minutes=d.prep_minutes + travel,
+                blocked_reason=(block_reason(user, d) or (None, None))[1],
             )
             for d in dishes if _matches(d, travel, filters)
         ],

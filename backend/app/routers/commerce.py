@@ -58,7 +58,8 @@ def preview_order(user: CurrentUser, session: SessionDep) -> OrderPreview:
 
 @router.post("/orders", status_code=201)
 def place_order(data: PlaceOrder, user: CurrentUser, session: SessionDep) -> OrderOut:
-    return orders.place_order(session, user, data.confirmation_id)
+    return orders.place_order(session, user, data.confirmation_id,
+                              data.confirm_large_order)
 
 
 @router.get("/orders")

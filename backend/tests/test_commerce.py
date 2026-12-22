@@ -107,7 +107,7 @@ def test_menu_filters_and_eta(client, auth):
     menu = client.get("/api/restaurants/R1/menu?veg=true", headers=auth).json()
     assert [d["id"] for d in menu["dishes"]] == ["D1"]
     assert menu["dishes"][0]["eta_minutes"] == 10
-    assert "description" not in menu  # untrusted text stays in until Phase 4
+    assert menu["description"] == "Food."
     assert client.get("/api/restaurants/R99/menu", headers=auth).status_code == 404
 
 

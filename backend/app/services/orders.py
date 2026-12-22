@@ -3,10 +3,17 @@
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.guardrails import needs_extra_confirmation
 from app.models import Order, OrderItem, Restaurant, User
 from app.schemas.commerce import OrderOut, OrderPreview
 from app.services import confirmations
-from app.services.cart import check_can_order_from, empty_cart, lock_cart, view_of
+from app.services.cart import (
+    check_can_order_from,
+    check_cart_allowed,
+    empty_cart,
+    lock_cart,
+    view_of,
+)
 from app.services.errors import CommerceError
 
 NEXT_STATUS = {
@@ -23,6 +30,7 @@ def preview_order(session: Session, user: User) -> OrderPreview:
     if not cart.items:
         raise CommerceError("cart_empty", "your cart is empty")
     check_can_order_from(user, session.get(Restaurant, cart.restaurant_id))
+    check_cart_allowed(user, cart)
     view = view_of(session, user, cart)
     confirmation = confirmations.create(session, user, cart, view.total)
     session.commit()
@@ -30,7 +38,8 @@ def preview_order(session: Session, user: User) -> OrderPreview:
                         address=user.address, cart=view)
 
 
-def place_order(session: Session, user: User, confirmation_id: str) -> OrderOut:
+def place_order(session: Session, user: User, confirmation_id: str,
+                confirm_large_order: bool = False) -> OrderOut:
     """The only code that creates an Order, and it needs a valid confirmation id."""
     try:
         cart = lock_cart(session, user)
@@ -38,7 +47,13 @@ def place_order(session: Session, user: User, confirmation_id: str) -> OrderOut:
         if not cart.items:
             raise CommerceError("cart_empty", "your cart is empty")
         check_can_order_from(user, session.get(Restaurant, cart.restaurant_id))
+        check_cart_allowed(user, cart)
         view = view_of(session, user, cart)
+        if needs_extra_confirmation(view.total) and not confirm_large_order:
+            raise CommerceError(
+                "large_order",
+                f"total {view.total} is above 2000; ask the user again, then "
+                "send confirm_large_order=true")
         order = Order(
             user_id=user.id, restaurant_id=view.restaurant_id,
             confirmation_id=confirmation_id, total=view.total, address=user.address,
