@@ -1,4 +1,6 @@
-"""Where each dataset city is. Used when a user gives a city but no exact address."""
+"""City centres, distance and travel time."""
+
+import math
 
 # (latitude, longitude)
 CITY_CENTRES: dict[str, tuple[float, float]] = {
@@ -9,3 +11,18 @@ CITY_CENTRES: dict[str, tuple[float, float]] = {
     "Chennai": (13.0827, 80.2707),
     "Pune": (18.5204, 73.8567),
 }
+
+
+DELIVERY_SPEED_KMH = 25  # assumed average speed of a delivery rider in city traffic
+
+
+def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Straight-line distance over the Earth's surface (haversine formula)."""
+    lat1, lng1, lat2, lng2 = map(math.radians, (lat1, lng1, lat2, lng2))
+    a = (math.sin((lat2 - lat1) / 2) ** 2
+         + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2)
+    return 2 * 6371 * math.asin(math.sqrt(a))
+
+
+def travel_minutes(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
+    return math.ceil(distance_km(lat1, lng1, lat2, lng2) / DELIVERY_SPEED_KMH * 60)
