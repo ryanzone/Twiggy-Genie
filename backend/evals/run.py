@@ -5,9 +5,9 @@ and a simulated user answers "yes" to previews. Results are saved after every
 intent, so a run stopped by the free model's daily limit continues next time.
 
   --limit N      run at most N new intents
-  --ids 1,2,5    only these intents
+  --ids 1,2,5    run these intents, even if already saved
   --fresh        forget saved results for this model
-  --report       rebuild the README table from saved results, without any calls
+  --report       re-judge saved results and rebuild the README table, without any calls
 """
 
 import argparse
@@ -268,14 +268,22 @@ def main() -> None:
     os.environ["LLM_MODELS"] = MODEL
     os.environ["LLM_TEMPERATURE"] = TEMPERATURE
     from app.config import DATASET_DIR
+    from evals.judge import judge
 
     intents = json.loads((DATASET_DIR / "intents.json").read_text(encoding="utf-8"))
     results = {} if args.fresh else load_results()
+    # Re-judge saved runs, so a fix to the judge applies without new model calls.
+    for intent in intents:
+        saved = results.get(str(intent["id"]))
+        if saved:
+            saved.update(judge(intent, saved["observation"], feasible=is_feasible(intent)))
+    if results:
+        save_results(results)
     if not args.report:
         todo = [i for i in intents if str(i["id"]) not in results]
         if args.ids:
             wanted_ids = {int(x) for x in args.ids.split(",")}
-            todo = [i for i in todo if i["id"] in wanted_ids]
+            todo = [i for i in intents if i["id"] in wanted_ids]
         asyncio.run(run_all(todo[: args.limit], results))
     write_readme(report(results, len(intents)))
     print(f"{len(results)}/{len(intents)} intents saved; README updated.")

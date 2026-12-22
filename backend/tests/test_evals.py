@@ -110,3 +110,10 @@ def test_runner_drives_one_intent_end_to_end(client, session):
     assert result["tool_calls"] == 3  # add, preview, place
     assert (result["prompt_tokens"], result["completion_tokens"]) == (200, 20)
     assert len(result["observation"]["orders"]) == 1
+
+
+def test_the_wrong_food_fails_a_large_order_too():
+    big = item("Kadai Paneer", price=228, quantity=10)
+    result = check(intent("order 10 paneer biryanis", asks_again_above_2000=True),
+                   seen(big, asked_again=True))
+    assert not result["success"] and "missing: a dish with biryani" in result["reasons"]
