@@ -4,6 +4,7 @@ from app.db import SessionLocal
 from app.services.dataset import import_dataset
 
 
+# Like seed.py, but data only: no demo users.
 def main() -> None:
     with SessionLocal() as session:
         restaurants, dishes = import_dataset(session)
