@@ -108,6 +108,27 @@ of `TOKEN`:
 npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
 ```
 
+## Genie, the chat agent
+
+Open <http://localhost:8000>, start as a guest or log in, and type what you want.
+
+Put an [OpenRouter key](https://openrouter.ai/keys) in `backend/.env` as
+`OPENROUTER_API_KEY`. The default models are free ones; OpenRouter allows 50 free
+requests a day without purchased credits (one order takes about 5). `LLM_BASE_URL`,
+`LLM_API_KEY` and `LLM_MODELS` switch to another OpenAI-compatible provider.
+
+The agent is an MCP client of this app's own `/mcp`. What code decides, not the model:
+
+- **Placing an order.** The model has no `place_order` tool and never sees a
+  confirmation id. Only a plain "yes" after a preview places it (twice above ₹2,000).
+- **The preview** is written by code from the real cart.
+- **Ask or act.** "something nice", or "make it two" with nothing chosen, gets one
+  question without calling the model.
+- **Stated restrictions.** "no peanuts" or "I am vegetarian" is saved to the profile
+  first, so the guardrails enforce it. Chat can tighten a profile, never loosen it.
+
+Conversations are kept in memory and are lost when the server restarts.
+
 ## Demo logins
 
 Created by the seed script. Password: `SEED_PASSWORD` in `.env`
@@ -128,7 +149,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 3 | Commerce API and order lifecycle | Done |
 | 4 | Guardrails | Done |
 | 5 | MCP server | Done |
-| 6 | Genie agent and chat UI | Not started |
+| 6 | Genie agent and chat UI (streaming, tool trace, cart panel) | Done |
 | 7 | Evals | Not started |
 | 8 | Deploy and docs | Not started |
 
@@ -148,3 +169,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-22 | Phase 3: search, menus, cart, confirmation ids, orders, simulator, routes, tests | Wrote all of it | Review pending |
 | 2026-12-22 | Phase 4: guardrail module, trap tests, wiring into search, cart and orders | Wrote all of it | Review pending |
 | 2026-12-22 | Phase 5: MCP server with 8 tools, bearer auth, client tests, Inspector check | Wrote all of it | Review pending |
+| 2026-12-23 | Phase 6: model adapter, ask/act rules, agent with order state machine, chat page, tests | Wrote all of it | Chose OpenRouter and supplied the key; review pending |
