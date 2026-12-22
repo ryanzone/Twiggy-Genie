@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Twiggy Genie</h1>
+    <span id="who"></span>
+    <button id="signout" type="button" hidden>Sign out</button>
+  </header>
+
+  <section id="start" class="card">
+    <h2>Try it now</h2>
+    <form id="demo">
+      <label>Diet
+        <select name="diet">
+          <option value="veg">Vegetarian</option>
+          <option value="jain">Jain</option>
+          <option value="eggetarian">Eggetarian</option>
+          <option value="nonveg">Non-veg</option>
+        </select>
+      </label>
+      <label>City
+        <select name="city">
+          <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+          <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+        </select>
+      </label>
+      <label>Allergies <input name="allergens" placeholder="peanut, dairy"></label>
+      <label>Budget (₹) <input name="budget" type="number" min="1" value="500"></label>
+      <button>Start as a new guest</button>
+    </form>
+    <h2>Or log in</h2>
+    <form id="login">
+      <label>Email <input name="email" type="email" required></label>
+      <label>Password <input name="password" type="password" required></label>
+      <button>Log in</button>
+    </form>
+    <p id="start-error" class="error"></p>
+  </section>
+
+  <main id="app" hidden>
+    <section class="card chat">
+      <div id="messages" aria-live="polite"></div>
+      <div id="confirm" hidden>
+        <button type="button" data-say="yes">Yes, place it</button>
+        <button type="button" data-say="no">No</button>
+      </div>
+      <form id="send">
+        <input id="text" autocomplete="off" maxlength="1000"
+               placeholder="Something spicy under ₹300 in 30 minutes, no peanuts">
+        <button>Send</button>
+      </form>
+    </section>
+    <aside>
+      <section class="card">
+        <h2>Cart</h2>
+        <div id="cart"></div>
+      </section>
+      <section class="card">
+        <h2>Tool calls</h2>
+        <ol id="trace"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
