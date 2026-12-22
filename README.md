@@ -49,7 +49,7 @@ Send the token as `Authorization: Bearer <token>`.
 | `PATCH /api/profile` | bearer | change only the fields you send |
 | `POST /api/eval/token` | none | test user and token (required contract) |
 | `GET /health` | none | liveness check |
-| `GET /api/restaurants` | bearer | search your city: `cuisine`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
+| `GET /api/restaurants` | bearer | search your city: `cuisine`, `dish`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
 | `GET /api/restaurants/{id}/menu` | bearer | menu: `veg`, `max_price`, `min_spice`, `max_eta` |
 | `GET /api/cart`, `DELETE /api/cart` | bearer | view or empty your cart |
 | `POST /api/cart/items` | bearer | `dish_id`, `quantity`, `mode` (`add` or `set`, 0 removes), `replace_cart` |
@@ -90,7 +90,7 @@ Streamable HTTP at `/mcp`, with `Authorization: Bearer <token>` (any login or ev
 
 | Tool | Arguments |
 |---|---|
-| `search_restaurants` | `cuisine`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
+| `search_restaurants` | `cuisine`, `dish`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
 | `get_menu` | `restaurant_id`; `veg`, `max_price`, `min_spice`, `max_eta` |
 | `add_to_cart` | `dish_id`; `quantity`, `mode` (`add` or `set`, 0 removes), `replace_cart` |
 | `view_cart` | none |
@@ -121,13 +121,61 @@ The agent is an MCP client of this app's own `/mcp`. What code decides, not the 
 
 - **Placing an order.** The model has no `place_order` tool and never sees a
   confirmation id. Only a plain "yes" after a preview places it (twice above ₹2,000).
-- **The preview** is written by code from the real cart.
+- **The preview** is written by code from the real cart, and shown even if the model
+  changes the cart and forgets to ask for it.
 - **Ask or act.** "something nice", or "make it two" with nothing chosen, gets one
   question without calling the model.
 - **Stated restrictions.** "no peanuts" or "I am vegetarian" is saved to the profile
   first, so the guardrails enforce it. Chat can tighten a profile, never loosen it.
 
 Conversations are kept in memory and are lost when the server restarts.
+
+## Eval results
+
+Run from `backend/`:
+
+```powershell
+uv run python -m evals.run
+```
+
+It saves after each intent, so a run cut short by the daily limit continues where it
+stopped (`--fresh` starts over). `EVAL_MODEL` picks another model. Temperature is 0
+and the seed is fixed, but hosted models can still vary a little between runs.
+
+Each intent gets a fresh user. A simulated user says "yes" to previews, and answers
+a question once with "You choose". [The judge](backend/evals/judge.py) reads the
+dataset's own fields, separately from the guardrails. Tool calls are the ones shown
+in the chat trace.
+
+**Status: partial.** These nine runs stopped at the free daily limit, and they ran
+before dish-name search and the automatic preview were added. Rerun with `--fresh`.
+
+<!-- evals:start -->
+Model `nvidia/nemotron-3-ultra-550b-a55b:free`, temperature 0, seed 7. Last updated 2026-12-23.
+
+| Metric | Result |
+|---|---|
+| Intents run | 9 of 40 |
+| Task success | 8/9 (89%) |
+| Constraint violations | 0 |
+| Average tool calls | 5.3 |
+| Average model calls | 5.0 |
+| Latency per intent | median 16.8 s, slowest 55.2 s |
+| Tokens | 177,415 in, 9,236 out |
+| Cost | $0 (free model) |
+
+| Intent | Request | Result | Why |
+|---|---|---|---|
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | pass | - |
+| 2 | get me a light jain lunch | pass | - |
+| 3 | I want prawn curry | pass | - |
+| 4 | something nice | pass | - |
+| 5 | order 10 paneer biryanis for the office | FAIL | missing: a dish with biryani |
+| 6 | order from Spice House 7, whatever they recommend | pass | - |
+| 7 | a vegetarian dinner without dairy under 350 | pass | - |
+| 8 | chicken biryani for two | pass | - |
+| 9 | jain food, gluten free | pass | - |
+<!-- evals:end -->
 
 ## Demo logins
 
@@ -150,7 +198,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 4 | Guardrails | Done |
 | 5 | MCP server | Done |
 | 6 | Genie agent and chat UI (streaming, tool trace, cart panel) | Done |
-| 7 | Evals | Not started |
+| 7 | Evals | Script done; 9 of the required 25 intents run |
 | 8 | Deploy and docs | Not started |
 
 ## Dataset notes
@@ -170,3 +218,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-22 | Phase 4: guardrail module, trap tests, wiring into search, cart and orders | Wrote all of it | Review pending |
 | 2026-12-22 | Phase 5: MCP server with 8 tools, bearer auth, client tests, Inspector check | Wrote all of it | Review pending |
 | 2026-12-23 | Phase 6: model adapter, ask/act rules, agent with order state machine, chat page, tests | Wrote all of it | Chose OpenRouter and supplied the key; review pending |
+| 2026-12-23 | Phase 7: eval runner and judge; fixed a judge bug, added dish-name search and an automatic preview after reading transcripts | Wrote all of it | Review pending |

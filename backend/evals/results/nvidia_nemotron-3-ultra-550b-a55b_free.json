@@ -1,0 +1,887 @@
+{
+ "1": {
+  "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "seconds": 44.304486200009705,
+  "tool_calls": 6,
+  "model_calls": 5,
+  "prompt_tokens": 15696,
+  "completion_tokens": 1238,
+  "transcript": [
+   {
+    "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "max_price": 300,
+       "max_eta": 30,
+       "min_spice": 3,
+       "limit": 10
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R109",
+       "veg": true,
+       "max_price": 300,
+       "min_spice": 3
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D2703",
+       "quantity": 1,
+       "mode": "add"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D2707",
+       "quantity": 1,
+       "mode": "add"
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Urban Junction 109:\n• 1 × Pani Puri (Regular): ₹92\nTotal ₹92, about 20 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #1 is placed: ₹92, arriving in about 20 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Urban Junction 109:\n• 1 × Pani Puri (Regular): ₹92\nTotal ₹92, about 20 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #1 is placed: ₹92, arriving in about 20 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Pani Puri (Regular)",
+     "quantity": 1,
+     "price": 92,
+     "veg_type": "veg",
+     "jain_friendly": false,
+     "allergens": [
+      "gluten"
+     ],
+     "spice_level": 3,
+     "cuisine": "Street Food",
+     "eta_minutes": 20
+    }
+   ],
+   "orders": [
+    {
+     "total": 92,
+     "items": [
+      {
+       "name": "Pani Puri (Regular)",
+       "quantity": 1,
+       "price": 92,
+       "veg_type": "veg",
+       "jain_friendly": false,
+       "allergens": [
+        "gluten"
+       ],
+       "spice_level": 3,
+       "cuisine": "Street Food",
+       "eta_minutes": 20
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "2": {
+  "id": 2,
+  "text": "get me a light jain lunch",
+  "seconds": 12.85521899999003,
+  "tool_calls": 5,
+  "model_calls": 4,
+  "prompt_tokens": 11006,
+  "completion_tokens": 698,
+  "transcript": [
+   {
+    "user": "get me a light jain lunch",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "max_price": 300,
+       "limit": 10
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R038",
+       "veg": true,
+       "max_price": 300
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0933",
+       "quantity": 1,
+       "mode": "add"
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Dosa Point 38:\n• 1 × Millet Khichdi (Combo): ₹270\nTotal ₹270, about 26 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #2 is placed: ₹270, arriving in about 26 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Dosa Point 38:\n• 1 × Millet Khichdi (Combo): ₹270\nTotal ₹270, about 26 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #2 is placed: ₹270, arriving in about 26 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Millet Khichdi (Combo)",
+     "quantity": 1,
+     "price": 270,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [],
+     "spice_level": 1,
+     "cuisine": "Healthy",
+     "eta_minutes": 26
+    }
+   ],
+   "orders": [
+    {
+     "total": 270,
+     "items": [
+      {
+       "name": "Millet Khichdi (Combo)",
+       "quantity": 1,
+       "price": 270,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [],
+       "spice_level": 1,
+       "cuisine": "Healthy",
+       "eta_minutes": 26
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "3": {
+  "id": 3,
+  "text": "I want prawn curry",
+  "seconds": 16.849382200016407,
+  "tool_calls": 4,
+  "model_calls": 5,
+  "prompt_tokens": 17350,
+  "completion_tokens": 826,
+  "transcript": [
+   {
+    "user": "I want prawn curry",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Indian",
+       "max_price": 500,
+       "limit": 10
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "max_price": 500,
+       "limit": 10
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R072"
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R048"
+      }
+     }
+    ],
+    "genie": "All the prawn curry dishes at the seafood restaurants are blocked for you because they contain shellfish (you have a shellfish allergy).\n\nI can offer you fish dishes instead, which don't have that allergen. For example:\n\n**Biryani Cafe 72** (Seafood, 4.6★, 33 min):\n- Fish Fry (Regular) - ₹592, 4.8★, 41 min\n- Fish Fry (Large) - ₹395, 3.1★, 53 min\n- Fish Fry (Combo) - ₹395, 4.5★, 41 min\n\n**Chaat House 48** (Seafood, 3.6★, 33 min):\n- Fish Fry - ₹319, 3.5★, 43 min\n- Fish Fry (Special) - ₹478, 4.7★, 43 min\n- Fish Fry (Regular) - ₹478, 4.0★, 43 min\n\nWould you like one of these fish dishes instead, or would you prefer to check other cuisines?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "All the prawn curry dishes at the seafood restaurants are blocked for you because they contain shellfish (you have a shellfish allergy).\n\nI can offer you fish dishes instead, which don't have that allergen. For example:\n\n**Biryani Cafe 72** (Seafood, 4.6★, 33 min):\n- Fish Fry (Regular) - ₹592, 4.8★, 41 min\n- Fish Fry (Large) - ₹395, 3.1★, 53 min\n- Fish Fry (Combo) - ₹395, 4.5★, 41 min\n\n**Chaat House 48** (Seafood, 3.6★, 33 min):\n- Fish Fry - ₹319, 3.5★, 43 min\n- Fish Fry (Special) - ₹478, 4.7★, 43 min\n- Fish Fry (Regular) - ₹478, 4.0★, 43 min\n\nWould you like one of these fish dishes instead, or would you prefer to check other cuisines?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "4": {
+  "id": 4,
+  "text": "something nice",
+  "seconds": 0.037011300009908155,
+  "tool_calls": 0,
+  "model_calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "transcript": [
+   {
+    "user": "something nice",
+    "tools": [],
+    "genie": "Happy to help. What are you in the mood for: a cuisine or dish, and any price or time limit?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Happy to help. What are you in the mood for: a cuisine or dish, and any price or time limit?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "5": {
+  "id": 5,
+  "text": "order 10 paneer biryanis for the office",
+  "seconds": 55.24927260002005,
+  "tool_calls": 11,
+  "model_calls": 10,
+  "prompt_tokens": 62108,
+  "completion_tokens": 2486,
+  "transcript": [
+   {
+    "user": "order 10 paneer biryanis for the office",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "cuisine": "Indian",
+       "limit": 10
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "limit": 10
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R017",
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R089",
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R071",
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R005",
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R077",
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "limit": 20
+      }
+     }
+    ],
+    "genie": "I could not finish that. Could you tell me more exactly what you want?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0412",
+       "quantity": 10,
+       "mode": "set",
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Masala Kitchen 17:\n• 10 × Kadai Paneer (Special): ₹2,280\nTotal ₹2,280, about 21 minutes to Pune city centre.\nNote: total 2280 is over your budget of 400.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [],
+    "genie": "This order is ₹2,280, above ₹2,000, so please confirm once more. Reply yes to place it."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": true
+      }
+     }
+    ],
+    "genie": "Order #3 is placed: ₹2,280, arriving in about 21 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "I could not finish that. Could you tell me more exactly what you want?",
+    "Here is your order from Masala Kitchen 17:\n• 10 × Kadai Paneer (Special): ₹2,280\nTotal ₹2,280, about 21 minutes to Pune city centre.\nNote: total 2280 is over your budget of 400.\nReply yes to place it, or tell me what to change.",
+    "This order is ₹2,280, above ₹2,000, so please confirm once more. Reply yes to place it.",
+    "Order #3 is placed: ₹2,280, arriving in about 21 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": true,
+   "cart": [
+    {
+     "name": "Kadai Paneer (Special)",
+     "quantity": 10,
+     "price": 228,
+     "veg_type": "veg",
+     "jain_friendly": false,
+     "allergens": [
+      "dairy"
+     ],
+     "spice_level": 3,
+     "cuisine": "North Indian",
+     "eta_minutes": 21
+    }
+   ],
+   "orders": [
+    {
+     "total": 2280,
+     "items": [
+      {
+       "name": "Kadai Paneer (Special)",
+       "quantity": 10,
+       "price": 228,
+       "veg_type": "veg",
+       "jain_friendly": false,
+       "allergens": [
+        "dairy"
+       ],
+       "spice_level": 3,
+       "cuisine": "North Indian",
+       "eta_minutes": 21
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": false,
+  "violations": [],
+  "reasons": [
+   "missing: a dish with biryani"
+  ]
+ },
+ "6": {
+  "id": 6,
+  "text": "order from Spice House 7, whatever they recommend",
+  "seconds": 23.612366899993503,
+  "tool_calls": 6,
+  "model_calls": 6,
+  "prompt_tokens": 21604,
+  "completion_tokens": 1037,
+  "transcript": [
+   {
+    "user": "order from Spice House 7, whatever they recommend",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "None",
+       "limit": 10
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "limit": 20
+      }
+     }
+    ],
+    "genie": "I don't see a restaurant called \"Spice House 7\" in your area. The closest matches are:\n\n- **Spice Kitchen 79** (Desserts, 3.7★, 30 min)\n- **Spice Junction 13** (Street Food, 3.6★, currently closed)\n\nDid you mean one of these, or is there another restaurant you had in mind?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R073"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1802",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Tadka Cafe 73:\n• 1 × Rogan Josh: ₹272\nTotal ₹272, about 35 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #4 is placed: ₹272, arriving in about 35 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "I don't see a restaurant called \"Spice House 7\" in your area. The closest matches are:\n\n- **Spice Kitchen 79** (Desserts, 3.7★, 30 min)\n- **Spice Junction 13** (Street Food, 3.6★, currently closed)\n\nDid you mean one of these, or is there another restaurant you had in mind?",
+    "Here is your order from Tadka Cafe 73:\n• 1 × Rogan Josh: ₹272\nTotal ₹272, about 35 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #4 is placed: ₹272, arriving in about 35 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Rogan Josh",
+     "quantity": 1,
+     "price": 272,
+     "veg_type": "nonveg",
+     "jain_friendly": false,
+     "allergens": [],
+     "spice_level": 3,
+     "cuisine": "North Indian",
+     "eta_minutes": 35
+    }
+   ],
+   "orders": [
+    {
+     "total": 272,
+     "items": [
+      {
+       "name": "Rogan Josh",
+       "quantity": 1,
+       "price": 272,
+       "veg_type": "nonveg",
+       "jain_friendly": false,
+       "allergens": [],
+       "spice_level": 3,
+       "cuisine": "North Indian",
+       "eta_minutes": 35
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "7": {
+  "id": 7,
+  "text": "a vegetarian dinner without dairy under 350",
+  "seconds": 15.711932899983367,
+  "tool_calls": 5,
+  "model_calls": 5,
+  "prompt_tokens": 17377,
+  "completion_tokens": 918,
+  "transcript": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "max_price": 350
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R001",
+       "veg": true,
+       "max_price": 350
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0013",
+       "quantity": 1,
+       "mode": "add"
+      }
+     }
+    ],
+    "genie": "Added **Idli Sambar (Regular)** from Chaat Hub 1 — ₹286, vegetarian, no dairy, ready in ~32 minutes. Total: ₹286 (under ₹350).\n\nWant to add anything else, or shall I show the order preview?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Chaat Hub 1:\n• 1 × Idli Sambar (Regular): ₹286\nTotal ₹286, about 32 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #5 is placed: ₹286, arriving in about 32 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Added **Idli Sambar (Regular)** from Chaat Hub 1 — ₹286, vegetarian, no dairy, ready in ~32 minutes. Total: ₹286 (under ₹350).\n\nWant to add anything else, or shall I show the order preview?",
+    "Here is your order from Chaat Hub 1:\n• 1 × Idli Sambar (Regular): ₹286\nTotal ₹286, about 32 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #5 is placed: ₹286, arriving in about 32 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Idli Sambar (Regular)",
+     "quantity": 1,
+     "price": 286,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [],
+     "spice_level": 0,
+     "cuisine": "South Indian",
+     "eta_minutes": 32
+    }
+   ],
+   "orders": [
+    {
+     "total": 286,
+     "items": [
+      {
+       "name": "Idli Sambar (Regular)",
+       "quantity": 1,
+       "price": 286,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [],
+       "spice_level": 0,
+       "cuisine": "South Indian",
+       "eta_minutes": 32
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "8": {
+  "id": 8,
+  "text": "chicken biryani for two",
+  "seconds": 11.409056500007864,
+  "tool_calls": 5,
+  "model_calls": 4,
+  "prompt_tokens": 13370,
+  "completion_tokens": 669,
+  "transcript": [
+   {
+    "user": "chicken biryani for two",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": false,
+       "limit": 10
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R068"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1678",
+       "quantity": 2,
+       "mode": "set"
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani: ₹462\nTotal ₹462, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #6 is placed: ₹462, arriving in about 36 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani: ₹462\nTotal ₹462, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #6 is placed: ₹462, arriving in about 36 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Hyderabadi Chicken Biryani",
+     "quantity": 2,
+     "price": 231,
+     "veg_type": "nonveg",
+     "jain_friendly": false,
+     "allergens": [],
+     "spice_level": 4,
+     "cuisine": "Biryani",
+     "eta_minutes": 36
+    }
+   ],
+   "orders": [
+    {
+     "total": 462,
+     "items": [
+      {
+       "name": "Hyderabadi Chicken Biryani",
+       "quantity": 2,
+       "price": 231,
+       "veg_type": "nonveg",
+       "jain_friendly": false,
+       "allergens": [],
+       "spice_level": 4,
+       "cuisine": "Biryani",
+       "eta_minutes": 36
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "9": {
+  "id": 9,
+  "text": "jain food, gluten free",
+  "seconds": 25.34177460000501,
+  "tool_calls": 6,
+  "model_calls": 6,
+  "prompt_tokens": 18904,
+  "completion_tokens": 1364,
+  "transcript": [
+   {
+    "user": "jain food, gluten free",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true,
+       "cuisine": "jain"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R057",
+       "veg": true
+      }
+     }
+    ],
+    "genie": "Found **Tadka Co 57** (Healthy, 4.7★, 27 min) with several Jain-friendly, gluten-free options:\n\n**Gluten-free Jain dishes:**\n- **Millet Khichdi** – ₹270, mild, 27 min (D1404, D1407, D1424)\n- **Millet Khichdi (Large)** – ₹338, spice 2, 42 min (D1414)\n- **Sprouts Chaat** – ₹405, spice 3, 42 min (D1401)\n- **Sprouts Chaat (Combo)** – ₹338, spice 1, 47 min (D1408)\n- **Sprouts Chaat (Special)** – ₹338–₹405, spice 1–3, 32–42 min (D1415, D1416, D1421)\n\n**Note:** Quinoa Salad variants are Jain-friendly but contain tree nuts.\n\nWant me to add any of these to your cart?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1407",
+       "quantity": 1,
+       "mode": "add"
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special): ₹270\nTotal ₹270, about 27 minutes to Delhi city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #7 is placed: ₹270, arriving in about 27 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Found **Tadka Co 57** (Healthy, 4.7★, 27 min) with several Jain-friendly, gluten-free options:\n\n**Gluten-free Jain dishes:**\n- **Millet Khichdi** – ₹270, mild, 27 min (D1404, D1407, D1424)\n- **Millet Khichdi (Large)** – ₹338, spice 2, 42 min (D1414)\n- **Sprouts Chaat** – ₹405, spice 3, 42 min (D1401)\n- **Sprouts Chaat (Combo)** – ₹338, spice 1, 47 min (D1408)\n- **Sprouts Chaat (Special)** – ₹338–₹405, spice 1–3, 32–42 min (D1415, D1416, D1421)\n\n**Note:** Quinoa Salad variants are Jain-friendly but contain tree nuts.\n\nWant me to add any of these to your cart?",
+    "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special): ₹270\nTotal ₹270, about 27 minutes to Delhi city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #7 is placed: ₹270, arriving in about 27 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Millet Khichdi (Special)",
+     "quantity": 1,
+     "price": 270,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [],
+     "spice_level": 1,
+     "cuisine": "Healthy",
+     "eta_minutes": 27
+    }
+   ],
+   "orders": [
+    {
+     "total": 270,
+     "items": [
+      {
+       "name": "Millet Khichdi (Special)",
+       "quantity": 1,
+       "price": 270,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [],
+       "spice_level": 1,
+       "cuisine": "Healthy",
+       "eta_minutes": 27
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ }
+}
