@@ -23,3 +23,5 @@ DATABASE_URL = normalize_database_url(
     os.getenv("DATABASE_URL") or f"sqlite:///{(BACKEND_DIR / 'twiggy.db').as_posix()}"
 )
 SEED_PASSWORD = os.getenv("SEED_PASSWORD") or "twiggy-demo-123"
+# The simulator moves an order to its next status this often. 0 turns it off.
+ORDER_STEP_SECONDS = int(os.getenv("ORDER_STEP_SECONDS") or 30)

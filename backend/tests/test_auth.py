@@ -3,30 +3,14 @@
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from app.deps import get_session
-from app.main import app
 from app.models import AuthToken, User, utcnow
 
 SIGNUP = {
     "email": "Ria@Example.com", "password": "correct-horse", "diet": "veg",
     "allergens": ["Peanuts"], "city": "bangalore", "budget": 500,
 }
-
-
-@pytest.fixture
-def client(engine):
-    def test_session():
-        with Session(engine, expire_on_commit=False) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = test_session
-    with TestClient(app) as client:
-        yield client
-    app.dependency_overrides.clear()
 
 
 def bearer(token: str) -> dict:

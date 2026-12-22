@@ -1,9 +1,19 @@
 """Shared fixtures. Each test gets its own throwaway SQLite database."""
 
+import os
+
+# Set before any app import: tests must never touch the database in .env, and the
+# background order simulator must not move orders while a test is looking at them.
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["ORDER_STEP_SECONDS"] = "0"
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.db import make_engine
+from app.deps import get_session
+from app.main import app
 from app.models import Base
 
 
@@ -19,3 +29,15 @@ def engine(tmp_path):
 def session(engine):
     with Session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def client(engine):
+    def test_session():
+        with Session(engine, expire_on_commit=False) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = test_session
+    with TestClient(app) as client:
+        yield client
+    app.dependency_overrides.clear()
