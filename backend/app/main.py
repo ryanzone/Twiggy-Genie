@@ -5,20 +5,24 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.routing import Route
 
 from app import config
+from app.mcp_server import McpEndpoint, build_server
 from app.routers import auth, commerce, eval_token
 from app.services.errors import CommerceError
 from app.services.simulator import run_simulator
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
-    """Runs the order simulator for as long as the server is up."""
+async def lifespan(app: FastAPI):
+    """Runs the MCP server and the order simulator while the web server is up."""
     task = None
     if config.ORDER_STEP_SECONDS > 0:
         task = asyncio.create_task(run_simulator(config.ORDER_STEP_SECONDS))
-    yield
+    app.state.mcp = build_server()
+    async with app.state.mcp.session_manager.run():
+        yield
     if task:
         task.cancel()
 
@@ -27,6 +31,8 @@ app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(eval_token.router)
 app.include_router(commerce.router)
+# A plain route, not a mounted sub-app, so the URL is exactly /mcp with no redirect.
+app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))
 
 
 @app.exception_handler(CommerceError)
