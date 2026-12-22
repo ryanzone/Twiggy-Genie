@@ -19,7 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-# The only values each of these columns may hold.
+# The allowed choices.
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
 VEG_TYPES = ("veg", "egg", "nonveg")
 ORDER_STATUSES = (
@@ -27,12 +27,12 @@ ORDER_STATUSES = (
 )
 
 
-# "Now" in UTC, with the time zone attached. All times in the database are UTC.
+# The time right now.
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# Builds the SQL for a rule such as: diet IN ('veg', 'jain', ...).
+# A rule: the value must be one of these choices.
 def one_of(column: str, values: tuple[str, ...]) -> str:
     quoted = ", ".join(f"'{v}'" for v in values)
     return f"{column} IN ({quoted})"
@@ -45,12 +45,12 @@ class UTCDateTime(TypeDecorator):
     SQLite with utcnow() raises TypeError.
     """
 
-    # The real column type underneath.
+    # Stored as a normal date and time.
     impl = DateTime(timezone=True)
-    # Tells SQLAlchemy this type is safe to reuse in cached queries.
+    # A setting SQLAlchemy asks for.
     cache_ok = True
 
-    # Runs when a value is SENT to the database: insist on a time zone, store UTC.
+    # Before saving: convert the time to UTC.
     def process_bind_param(self, value, dialect):
         if value is None:
             return None
@@ -58,7 +58,7 @@ class UTCDateTime(TypeDecorator):
             raise ValueError("datetime must be timezone-aware")
         return value.astimezone(timezone.utc)
 
-    # Runs when a value is READ from the database: put UTC back if it was lost.
+    # After reading: mark the time as UTC.
     def process_result_value(self, value, dialect):
         if value is None:
             return None
@@ -67,7 +67,7 @@ class UTCDateTime(TypeDecorator):
         return value.astimezone(timezone.utc)
 
 
-# Every table class below inherits from Base; that is how SQLAlchemy finds them.
+# The parent of all tables.
 class Base(DeclarativeBase):
     # Predictable constraint names, so later migrations can refer to them.
     metadata = MetaData(naming_convention={
@@ -79,8 +79,7 @@ class Base(DeclarativeBase):
     })
 
 
-# One class is one table. Each Mapped[...] line is one column; the type inside
-# says what it holds, and "| None" means it may be empty.
+# Table of restaurants. Each line below is one column.
 class Restaurant(Base):
     __tablename__ = "restaurants"
 
@@ -90,7 +89,7 @@ class Restaurant(Base):
     cuisine: Mapped[str] = mapped_column(String(60), index=True)
     # Raw, UNTRUSTED text. It must pass the guardrails before an LLM sees it.
     description: Mapped[str] = mapped_column(Text)
-    # Position on the map, used to work out delivery time.
+    # Where it is on the map.
     lat: Mapped[float]
     lng: Mapped[float]
     rating: Mapped[float]
@@ -98,23 +97,23 @@ class Restaurant(Base):
     is_open: Mapped[bool]
     price_band: Mapped[int]
 
-    # Not a column: restaurant.dishes gives the list of its dishes.
+    # The dishes of this restaurant.
     dishes: Mapped[list["Dish"]] = relationship(back_populates="restaurant")
 
 
-# One row per dish on a menu.
+# Table of food items.
 class Dish(Base):
     __tablename__ = "dishes"
     __table_args__ = (CheckConstraint(one_of("veg_type", VEG_TYPES), name="veg_type"),)
 
     id: Mapped[str] = mapped_column(String(10), primary_key=True)  # "D0001"
-    # ForeignKey: must match an existing restaurant. index=True makes lookups fast.
+    # Which restaurant sells it.
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     veg_type: Mapped[str] = mapped_column(String(10))
     jain_friendly: Mapped[bool]
     spice_level: Mapped[int]  # 0 to 5
-    # A list, stored as JSON.
+    # Things that can cause allergy, like peanut.
     allergens: Mapped[list[str]] = mapped_column(JSON)
     price: Mapped[int]  # whole rupees
     prep_minutes: Mapped[int]
@@ -123,7 +122,7 @@ class Dish(Base):
     restaurant: Mapped[Restaurant] = relationship(back_populates="dishes")
 
 
-# A person: how they eat and where food goes.
+# Table of users.
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (CheckConstraint(one_of("diet", DIETS), name="diet"),)
@@ -131,7 +130,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # Empty for throwaway users made by /api/eval/token: they cannot log in.
     email: Mapped[str | None] = mapped_column(String(254), unique=True)
-    # Never the password itself, only an argon2 hash of it.
+    # We save a scrambled password, not the real one.
     password_hash: Mapped[str | None] = mapped_column(String(200))
     diet: Mapped[str] = mapped_column(String(12))
     allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -143,7 +142,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
-# One row per bearer token. A user may have several.
+# Table of login keys (tokens).
 class AuthToken(Base):
     __tablename__ = "auth_tokens"
 
@@ -154,7 +153,7 @@ class AuthToken(Base):
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
-# The basket being filled. unique=True on user_id allows one per user.
+# Table of carts. One cart for each user.
 class Cart(Base):
     __tablename__ = "carts"
 
@@ -164,15 +163,15 @@ class Cart(Base):
     restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
-    # Deleting the cart, or removing an item from this list, deletes the item row.
+    # The dishes in this cart.
     items: Mapped[list["CartItem"]] = relationship(cascade="all, delete-orphan")
 
 
-# One dish in a cart, with how many.
+# One dish inside a cart.
 class CartItem(Base):
     __tablename__ = "cart_items"
     __table_args__ = (
-        # The same dish cannot appear twice in one cart; quantity must be positive.
+        # No repeated dish, and quantity must be more than 0.
         UniqueConstraint("cart_id", "dish_id"),
         CheckConstraint("quantity > 0", name="quantity"),
     )
@@ -185,7 +184,7 @@ class CartItem(Base):
     dish: Mapped[Dish] = relationship()
 
 
-# Proof that the user saw a preview. No valid row here means no order.
+# Table of order approvals. No approval, no order.
 class Confirmation(Base):
     """Issued by preview_order, consumed once by place_order."""
 
@@ -196,13 +195,13 @@ class Confirmation(Base):
     cart_hash: Mapped[str] = mapped_column(String(64))  # what exactly was previewed
     total: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
-    # After this moment the id is useless.
+    # When it stops working.
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
-    # Empty until an order uses the id; then it cannot be used again.
+    # Filled once used, so it cannot be used again.
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
-# A placed order. status moves from PLACED to DELIVERED (or CANCELLED).
+# Table of orders.
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (CheckConstraint(one_of("status", ORDER_STATUSES), name="status"),)
@@ -222,7 +221,7 @@ class Order(Base):
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan")
 
 
-# One line of a placed order.
+# One dish inside an order.
 class OrderItem(Base):
     """A copy of name and price, so old orders never change if the menu does."""
 
