@@ -6,11 +6,14 @@ import os
 # background order simulator must not move orders while a test is looking at them.
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["ORDER_STEP_SECONDS"] = "0"
+os.environ["OPENROUTER_API_KEY"] = ""  # tests must never call a real model
+os.environ["LLM_API_KEY"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
+from app import db
 from app.db import make_engine
 from app.deps import get_session
 from app.main import app
@@ -32,7 +35,10 @@ def session(engine):
 
 
 @pytest.fixture
-def client(engine):
+def client(engine, monkeypatch):
+    # The MCP tools open their own sessions, so point them at the test database too.
+    monkeypatch.setattr(db, "SessionLocal", sessionmaker(engine, expire_on_commit=False))
+
     def test_session():
         with Session(engine, expire_on_commit=False) as session:
             yield session
