@@ -1,0 +1,100 @@
+"""Preview, place, track, cancel and advance orders."""
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.models import Order, OrderItem, Restaurant, User
+from app.schemas.commerce import OrderOut, OrderPreview
+from app.services import confirmations
+from app.services.cart import check_can_order_from, empty_cart, lock_cart, view_of
+from app.services.errors import CommerceError
+
+NEXT_STATUS = {
+    "PLACED": "ACCEPTED",
+    "ACCEPTED": "PREPARING",
+    "PREPARING": "OUT_FOR_DELIVERY",
+    "OUT_FOR_DELIVERY": "DELIVERED",
+}
+CANCELLABLE = ("PLACED", "ACCEPTED")  # not once the kitchen is cooking
+
+
+def preview_order(session: Session, user: User) -> OrderPreview:
+    cart = lock_cart(session, user)
+    if not cart.items:
+        raise CommerceError("cart_empty", "your cart is empty")
+    check_can_order_from(user, session.get(Restaurant, cart.restaurant_id))
+    view = view_of(session, user, cart)
+    confirmation = confirmations.create(session, user, cart, view.total)
+    session.commit()
+    return OrderPreview(confirmation_id=confirmation.id, expires_at=confirmation.expires_at,
+                        address=user.address, cart=view)
+
+
+def place_order(session: Session, user: User, confirmation_id: str) -> OrderOut:
+    """The only code that creates an Order, and it needs a valid confirmation id."""
+    try:
+        cart = lock_cart(session, user)
+        confirmations.consume(session, user, cart, confirmation_id)
+        if not cart.items:
+            raise CommerceError("cart_empty", "your cart is empty")
+        check_can_order_from(user, session.get(Restaurant, cart.restaurant_id))
+        view = view_of(session, user, cart)
+        order = Order(
+            user_id=user.id, restaurant_id=view.restaurant_id,
+            confirmation_id=confirmation_id, total=view.total, address=user.address,
+            eta_minutes=view.eta_minutes,
+            items=[OrderItem(dish_id=line.dish_id, name=line.name,
+                             unit_price=line.unit_price, quantity=line.quantity)
+                   for line in view.items],
+        )
+        session.add(order)
+        empty_cart(cart)
+        session.commit()  # the order, the used id and the empty cart, all or nothing
+    except CommerceError:
+        session.rollback()
+        raise
+    return OrderOut.model_validate(order)
+
+
+def _own_order(session: Session, user: User, order_id: int) -> Order:
+    order = session.scalar(select(Order).where(Order.id == order_id, Order.user_id == user.id))
+    if order is None:  # same answer whether it is missing or someone else's
+        raise CommerceError("order_not_found", f"no order {order_id}", 404)
+    return order
+
+
+def track_order(session: Session, user: User, order_id: int) -> OrderOut:
+    return OrderOut.model_validate(_own_order(session, user, order_id))
+
+
+def list_orders(session: Session, user: User) -> list[OrderOut]:
+    orders = session.scalars(
+        select(Order).where(Order.user_id == user.id).order_by(Order.id.desc()))
+    return [OrderOut.model_validate(o) for o in orders]
+
+
+def move_status(session: Session, order: Order, new_status: str) -> bool:
+    """Change status only if nobody else changed it since we read it."""
+    result = session.execute(
+        update(Order)
+        .where(Order.id == order.id, Order.status == order.status)
+        .values(status=new_status))
+    session.commit()
+    session.refresh(order)
+    return result.rowcount == 1
+
+
+def cancel_order(session: Session, user: User, order_id: int) -> OrderOut:
+    order = _own_order(session, user, order_id)
+    if order.status not in CANCELLABLE or not move_status(session, order, "CANCELLED"):
+        raise CommerceError("cannot_cancel", f"an order that is {order.status} cannot be cancelled")
+    return OrderOut.model_validate(order)
+
+
+def advance_order(session: Session, user: User, order_id: int) -> OrderOut:
+    """Simulator: move your own order one step forward."""
+    order = _own_order(session, user, order_id)
+    if order.status not in NEXT_STATUS:
+        raise CommerceError("order_finished", f"the order is already {order.status}")
+    move_status(session, order, NEXT_STATUS[order.status])
+    return OrderOut.model_validate(order)
