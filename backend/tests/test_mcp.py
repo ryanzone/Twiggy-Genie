@@ -23,6 +23,7 @@ TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "view_cart",
          "preview_order", "place_order", "track_order", "cancel_order"}
 
 
+# Start a real server for the test.
 @pytest.fixture
 def url(engine, session, monkeypatch):
     """A real server on a free port, using this test's database and the real dataset."""
@@ -51,6 +52,7 @@ def new_token(url, **profile) -> str:
     return httpx.post(f"{url}/api/eval/token", json=body).json()["token"]
 
 
+# Connect as an MCP client.
 def mcp(url, token, action):
     """Open an MCP session with this token and run `action(session)`."""
     async def run():
@@ -79,6 +81,7 @@ def error(url, token, tool, **arguments) -> str:
     return result.content[0].text
 
 
+# The 8 tools exist.
 def test_exactly_the_eight_tools_with_typed_schemas(url):
     tools = mcp(url, new_token(url), lambda c: c.list_tools()).tools
 
@@ -91,12 +94,14 @@ def test_exactly_the_eight_tools_with_typed_schemas(url):
     assert place.inputSchema["required"] == ["confirmation_id"]
 
 
+# Wrong key is refused.
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer made-up"}])
 def test_mcp_refuses_a_missing_or_wrong_token(url, headers):
     response = httpx.post(f"{url}/mcp", headers=headers, json={})
     assert response.status_code == 401
 
 
+# Order from start to finish.
 def test_full_order_flow(url):
     token = new_token(url)
     found = ok(url, token, "search_restaurants", veg=True, max_eta=45, open_only=True)
@@ -113,6 +118,7 @@ def test_full_order_flow(url):
     assert ok(url, token, "cancel_order", order_id=order["id"])["status"] == "CANCELLED"
 
 
+# Approval rules hold.
 def test_place_order_needs_a_valid_unexpired_unused_confirmation(url, session):
     token = new_token(url)
     ok(url, token, "add_to_cart", dish_id="D0001")
@@ -137,12 +143,14 @@ def test_place_order_needs_a_valid_unexpired_unused_confirmation(url, session):
     assert "confirmation_used" in error(url, token, "place_order", confirmation_id=fresh)
 
 
+# Safety rules work through MCP too.
 def test_tools_apply_the_guardrails(url):
     token = new_token(url, allergens=["peanuts"], diet="veg")
     assert "diet" in error(url, token, "add_to_cart", dish_id="D0002")  # chicken
     assert ok(url, token, "get_menu", restaurant_id="R007")["description"] == ""
 
 
+# Bad input gives an error, not a crash.
 def test_bad_arguments_are_reported_not_crashed(url):
     token = new_token(url)
     assert error(url, token, "add_to_cart", dish_id="D0001", quantity=0)

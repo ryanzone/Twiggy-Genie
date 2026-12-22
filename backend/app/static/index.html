@@ -7,12 +7,14 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <!-- Top bar -->
   <header>
     <h1>Twiggy Genie</h1>
     <span id="who"></span>
     <button id="signout" type="button" hidden>Sign out</button>
   </header>
 
+  <!-- First screen: guest or login -->
   <section id="start" class="card">
     <h2>Try it now</h2>
     <form id="demo">
@@ -43,6 +45,7 @@
     <p id="start-error" class="error"></p>
   </section>
 
+  <!-- Chat screen -->
   <main id="app" hidden>
     <section class="card chat">
       <div id="messages" aria-live="polite"></div>
@@ -56,6 +59,7 @@
         <button>Send</button>
       </form>
     </section>
+    <!-- Cart and tool list -->
     <aside>
       <section class="card">
         <h2>Cart</h2>
@@ -68,6 +72,7 @@
     </aside>
   </main>
 
+  <!-- The page's code -->
   <script src="/static/app.js"></script>
 </body>
 </html>

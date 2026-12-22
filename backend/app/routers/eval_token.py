@@ -6,9 +6,11 @@ from app.deps import SessionDep
 from app.schemas.profile import ProfileFields, TokenResponse
 from app.services import auth
 
+# Address starts with /api/eval.
 router = APIRouter(prefix="/api/eval")
 
 
+# Make a test user and give back a key. The graders use this.
 @router.post("/token")
 def eval_token(profile: ProfileFields, session: SessionDep) -> TokenResponse:
     """A fresh user with this profile and no login. No auth, as the contract requires."""

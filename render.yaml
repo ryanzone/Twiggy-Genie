@@ -1,5 +1,6 @@
 # Render reads this file: New > Blueprint > pick this repository.
 services:
+  # One web app on the free plan.
   - type: web
     name: twiggy-genie
     runtime: docker
@@ -8,6 +9,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # Render checks this to see the app is alive.
     healthCheckPath: /health
     envVars:
       # Typed into the Render dashboard, never stored in the repository.

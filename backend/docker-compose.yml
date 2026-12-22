@@ -1,3 +1,4 @@
+# Runs a Postgres database on your computer.
 services:
   db:
     image: postgres:16-alpine
@@ -6,7 +7,9 @@ services:
       POSTGRES_PASSWORD: twiggy
       POSTGRES_DB: twiggy
     # 5433 on your machine, so it cannot clash with another Postgres on 5432
+    # Where the app finds it.
     ports: ["127.0.0.1:5433:5432"]
+    # Keep the data after a restart.
     volumes: ["pgdata:/var/lib/postgresql/data"]
 volumes:
   pgdata:

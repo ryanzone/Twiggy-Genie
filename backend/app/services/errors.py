@@ -4,6 +4,7 @@
 """
 
 
+# One error type for every "you cannot do that".
 class CommerceError(Exception):
     def __init__(self, code: str, message: str, status: int = 409):
         super().__init__(message)

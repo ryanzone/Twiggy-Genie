@@ -24,13 +24,16 @@ from app.services.auth import update_profile
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat")
 
+# Most chats kept in memory.
 MAX_CONVERSATIONS = 500  # kept in memory; a restart forgets them
 
 
+# What the user sends.
 class ChatMessage(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
 
 
+# Save "no peanuts" to the profile first.
 def save_stated_restrictions(session: Session, user: User, text: str) -> list[str]:
     """"no peanuts" in chat goes into the profile, where the guardrails enforce it."""
     changes, notices = {}, []
@@ -47,6 +50,7 @@ def save_stated_restrictions(session: Session, user: User, text: str) -> list[st
     return notices
 
 
+# The chat address.
 @router.post("")
 async def chat(data: ChatMessage, request: Request, user: CurrentUser,
                session: SessionDep) -> StreamingResponse:
@@ -62,9 +66,11 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
 
     # The turn runs as its own task and puts events on a queue; the response reads
     # them. The MCP client must be opened and closed within one task.
+    # Messages waiting to be sent to the screen.
     events: asyncio.Queue[dict | None] = asyncio.Queue()
     emit = events.put_nowait
 
+    # Do the work in the background.
     async def run_turn():
         try:
             async with conversation.lock, connect(app, token) as tools:
@@ -87,6 +93,7 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
         emit({"type": "notice", "text": notice})
     task = asyncio.create_task(run_turn())
 
+    # Send each update as soon as it is ready.
     async def stream():
         while (event := await events.get()) is not None:
             yield f"data: {json.dumps(event)}\n\n"
@@ -96,6 +103,7 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
+# Start a new chat.
 @router.post("/reset", status_code=204)
 def reset(request: Request, user: CurrentUser) -> None:
     request.app.state.conversations.pop(user.id, None)

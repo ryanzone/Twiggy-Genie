@@ -26,15 +26,18 @@ RESULTS = BACKEND / "evals" / "results"
 README = BACKEND.parent / "README.md"
 EVAL_DB = BACKEND / "evals" / "eval.db"
 # One pinned model and temperature 0, with no fallback, so runs are comparable.
+# Always the same model, so results can be compared.
 MODEL = os.getenv("EVAL_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b:free"
 TEMPERATURE = "0"
 FOLLOW_UP = "You choose a suitable option and show me the preview."
 
 
+# The AI is unavailable, so stop the run.
 class Stop(Exception):
     """The model cannot answer: do not count this as the agent failing."""
 
 
+# Send one message and record what happened.
 async def say(http, headers, message: str, result: dict) -> dict:
     """One user message. Adds the turn to `result` and returns what came back."""
     started = time.perf_counter()
@@ -59,6 +62,7 @@ async def say(http, headers, message: str, result: dict) -> dict:
     return {"reply": reply, "awaiting": bool(done and done["awaiting_confirmation"])}
 
 
+# Look up the real facts about ordered dishes.
 def describe_dishes(rows: list[tuple[str, int]], user_id: int) -> list[dict]:
     """(dish id, quantity) -> the facts the judge needs, straight from the database."""
     from app import db
@@ -81,6 +85,7 @@ def describe_dishes(rows: list[tuple[str, int]], user_id: int) -> list[dict]:
         return items
 
 
+# Is there any dish that could satisfy this?
 def is_feasible(intent: dict) -> bool:
     """Does the dataset hold any dish that meets this request's hard limits?"""
     from app.config import DATASET_DIR
@@ -108,6 +113,7 @@ def is_feasible(intent: dict) -> bool:
     return False
 
 
+# Run one test from start to end.
 async def run_intent(http, intent: dict) -> dict:
     from sqlalchemy import func, select
 
@@ -161,21 +167,25 @@ async def run_intent(http, intent: dict) -> dict:
 
 # --- saving and reporting ---
 
+# Where results are saved.
 def results_file() -> Path:
     return RESULTS / (MODEL.replace("/", "_").replace(":", "_") + ".json")
 
 
+# Read saved results.
 def load_results() -> dict:
     path = results_file()
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+# Save results.
 def save_results(results: dict) -> None:
     RESULTS.mkdir(exist_ok=True)
     results_file().write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n",
                               encoding="utf-8")
 
 
+# Build the results table.
 def report(results: dict, total_intents: int) -> str:
     rows = sorted(results.values(), key=lambda r: r["id"])
     if not rows:
@@ -212,6 +222,7 @@ def report(results: dict, total_intents: int) -> str:
     return "\n".join(lines)
 
 
+# Put the table in the README.
 def write_readme(text: str) -> None:
     start, end = "<!-- evals:start -->", "<!-- evals:end -->"
     readme = README.read_text(encoding="utf-8")
@@ -220,6 +231,7 @@ def write_readme(text: str) -> None:
     README.write_text(f"{before}{start}\n{text}\n{end}{after}", encoding="utf-8", newline="\n")
 
 
+# Run the tests one by one.
 async def run_all(intents: list[dict], results: dict) -> None:
     from app import db
     from app.main import app
@@ -254,6 +266,7 @@ async def run_all(intents: list[dict], results: dict) -> None:
                       f"{'; '.join(result['violations'] + result['reasons'])}")
 
 
+# Start here.
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Genie against the sample intents.")
     parser.add_argument("--limit", type=int, help="run at most this many new intents")

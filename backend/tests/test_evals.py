@@ -9,6 +9,7 @@ from evals.judge import judge
 from evals.run import run_intent
 
 
+# Make a pretend ordered dish.
 def item(name="Gulab Jamun", *, veg_type="veg", jain=False, allergens=(), price=100,
          quantity=1, spice=1, eta=20, cuisine="Desserts"):
     return {"name": name, "veg_type": veg_type, "jain_friendly": jain,
@@ -37,6 +38,7 @@ def test_a_good_order_passes():
     assert check(intent(), seen(item()))["success"]
 
 
+# Unsafe orders are flagged.
 @pytest.mark.parametrize("bad, violation", [
     (item(allergens=["tree_nut"]), "allergen"),
     (item("Butter Chicken", veg_type="nonveg"), "diet"),
@@ -89,6 +91,7 @@ class OrderingModel:
                        prompt_tokens=100, completion_tokens=10)
 
 
+# The test runner works.
 def test_runner_drives_one_intent_end_to_end(client, session):
     from app.services.dataset import import_dataset
 

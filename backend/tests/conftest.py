@@ -20,6 +20,7 @@ from app.main import app
 from app.models import Base
 
 
+# A new empty database for each test.
 @pytest.fixture
 def engine(tmp_path):
     engine = make_engine(f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
@@ -28,12 +29,14 @@ def engine(tmp_path):
     engine.dispose()
 
 
+# A session on that database.
 @pytest.fixture
 def session(engine):
     with Session(engine) as session:
         yield session
 
 
+# A fake browser that calls our app.
 @pytest.fixture
 def client(engine, monkeypatch):
     # The MCP tools open their own sessions, so point them at the test database too.

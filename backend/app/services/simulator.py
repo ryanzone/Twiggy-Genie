@@ -14,6 +14,7 @@ from app.services.orders import NEXT_STATUS, move_status
 log = logging.getLogger(__name__)
 
 
+# Move along every order that has waited long enough.
 def advance_due_orders(session: Session, step: timedelta) -> int:
     """Move every order that has been in its status for at least `step`."""
     due = session.scalars(select(Order).where(
@@ -21,11 +22,13 @@ def advance_due_orders(session: Session, step: timedelta) -> int:
     return sum(move_status(session, order, NEXT_STATUS[order.status]) for order in due)
 
 
+# One round, with its own session.
 def _run_once(step: timedelta) -> None:
     with SessionLocal() as session:
         advance_due_orders(session, step)
 
 
+# Repeat forever while the app runs.
 async def run_simulator(step_seconds: int) -> None:
     step = timedelta(seconds=step_seconds)
     while True:

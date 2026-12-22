@@ -22,11 +22,14 @@ from app.agent.tools import McpTools, compact
 
 log = logging.getLogger(__name__)
 
+# Limits so a chat cannot run forever.
 MAX_MODEL_CALLS = 8  # per user message
 HISTORY_LIMIT = 30  # messages kept between turns
 CART_TOOLS = {"add_to_cart", "view_cart"}
+# The AI is never allowed to place orders.
 HIDDEN_FROM_MODEL = {"place_order"}
 
+# Instructions given to the AI.
 SYSTEM_PROMPT = """You are Genie, the food-ordering assistant of Twiggy. Prices are in rupees.
 
 - Use the tools. Never invent restaurants, dishes, prices or order ids.
@@ -42,6 +45,7 @@ SYSTEM_PROMPT = """You are Genie, the food-ordering assistant of Twiggy. Prices 
 - Reply briefly, in plain text without markdown."""
 
 
+# An order waiting for your yes.
 @dataclass
 class Pending:
     """A preview waiting for the user's yes."""
@@ -52,6 +56,7 @@ class Pending:
     agreed_once: bool = False
 
 
+# What we remember about one chat.
 @dataclass
 class Conversation:
     history: list[dict] = field(default_factory=list)
@@ -64,6 +69,7 @@ class Conversation:
 Emit = Callable[[dict], None]
 
 
+# Handles one message.
 class Turn:
     def __init__(self, conversation: Conversation, tools: McpTools, llm, emit: Emit):
         self.conversation = conversation
@@ -73,6 +79,7 @@ class Turn:
         self.stats = {"model_calls": 0, "tool_calls": 0, "prompt_tokens": 0,
                       "completion_tokens": 0, "model": None}
 
+    # Use a tool and show it on screen.
     async def call(self, name: str, arguments: dict) -> tuple[bool, dict | str]:
         """A tool call the user can see in the trace."""
         self.stats["tool_calls"] += 1
@@ -88,6 +95,7 @@ class Turn:
             self.emit({"type": "cart", "cart": data})
         return ok, data
 
+    # Start here for each message.
     async def run(self, text: str) -> str:
         """Handle one user message and return the final reply."""
         conversation = self.conversation
@@ -95,6 +103,7 @@ class Turn:
         if cap:
             conversation.spending_cap = cap
 
+        # Is an order waiting for a yes?
         pending, conversation.pending = conversation.pending, None
         if pending:
             if decide.is_yes(text):
@@ -103,6 +112,7 @@ class Turn:
                 return "Okay, I have not placed it. Your cart is still there; what should change?"
             # Anything else drops the preview: a later "yes" needs a new one.
 
+        # Ask a question ourselves if the request is unclear.
         _, cart = await self.tools.call("view_cart", {})
         nothing_chosen = not cart["items"] and not conversation.history
         if nothing_chosen and decide.needs_earlier_dish(text):
@@ -112,6 +122,7 @@ class Turn:
                     "and any price or time limit?")
         return await self.think(text, cart)
 
+    # Place the order after your yes.
     async def place(self, pending: Pending) -> str:
         if pending.large and not pending.agreed_once:
             pending.agreed_once = True
@@ -128,6 +139,7 @@ class Turn:
         return (f"Order #{data['id']} is placed: ₹{data['total']:,}, arriving in about "
                 f"{data['eta_minutes']} minutes. Ask me to track or cancel it.")
 
+    # Let the AI work with the tools.
     async def think(self, text: str, cart: dict) -> str:
         """Let the model use tools until it answers or a preview is ready."""
         conversation = self.conversation
@@ -141,6 +153,7 @@ class Turn:
         definitions = await self.tools.definitions(exclude=HIDDEN_FROM_MODEL)
         cart_changed = False
 
+        # Repeat until the AI has an answer.
         for _ in range(MAX_MODEL_CALLS):
             reply = await self.ask_model([system, *conversation.history, *new], definitions)
             if not reply.tool_calls:
@@ -156,6 +169,7 @@ class Turn:
                  "function": {"name": c.name, "arguments": c.arguments}}
                 for c in reply.tool_calls]})
             preview = None
+            # Run each tool the AI asked for.
             for call in reply.tool_calls:
                 ok, data = await self.run_model_call(call.name, call.arguments)
                 if ok and call.name == "add_to_cart":
@@ -173,6 +187,7 @@ class Turn:
         self.remember(new, answer)
         return answer
 
+    # Show the preview and wait.
     def await_yes(self, new: list[dict], preview: dict) -> str:
         """Show the preview and remember its id until the user's next message."""
         self.conversation.pending = Pending(
@@ -182,6 +197,7 @@ class Turn:
         self.remember(new, summary)
         return summary
 
+    # One request to the AI.
     async def ask_model(self, messages: list[dict], definitions: list[dict]) -> LLMReply:
         self.stats["model_calls"] += 1
         async for piece in self.llm.stream(messages, definitions):
@@ -194,6 +210,7 @@ class Turn:
                 return piece
         raise LLMError("The AI model returned nothing. Please try again.")
 
+    # Check the AI's request, then run it.
     async def run_model_call(self, name: str, arguments: str) -> tuple[bool, dict | str]:
         if name in HIDDEN_FROM_MODEL:
             self.emit({"type": "tool_call", "name": name, "arguments": {}})
@@ -208,6 +225,7 @@ class Turn:
             return False, "arguments were not a JSON object"
         return await self.call(name, parsed)
 
+    # Write the order summary from the real cart.
     def summarise(self, preview: dict) -> str:
         """Written by code from the real cart, so the user approves the real thing."""
         cart = preview["cart"]
@@ -222,6 +240,7 @@ class Turn:
         lines.append("Reply yes to place it, or tell me what to change.")
         return "\n".join(lines)
 
+    # Save the chat, keeping it short.
     def remember(self, new: list[dict], answer: str) -> None:
         if not new[-1].get("content") or new[-1]["role"] != "assistant":
             new.append({"role": "assistant", "content": answer})

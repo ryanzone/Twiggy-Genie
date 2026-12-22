@@ -2,9 +2,11 @@
 // from a menu or a model can run as code in the browser.
 "use strict";
 
+// Short way to find an item on the page.
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("token");
 
+// Put new text on the page, safely.
 function add(parent, tag, text, className) {
   const element = document.createElement(tag);
   element.textContent = text;
@@ -13,6 +15,7 @@ function add(parent, tag, text, className) {
   return element;
 }
 
+// Talk to our server, with the login key.
 async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -26,11 +29,13 @@ async function api(path, options = {}) {
   return response;
 }
 
+// Forget the key and reload.
 function signOut() {
   sessionStorage.removeItem("token");
   location.reload();
 }
 
+// Show the chat screen.
 async function showApp() {
   const profile = await (await api("/api/profile")).json();
   $("start").hidden = true;
@@ -40,12 +45,14 @@ async function showApp() {
   showCart(await (await api("/api/cart")).json());
 }
 
+// Show diet, allergies, city and budget.
 function showProfile(p) {
   const allergies = p.allergens.length ? `no ${p.allergens.join(", ")}` : "no allergies";
   $("who").textContent = `${p.diet} · ${allergies} · ${p.city}` +
     (p.budget ? ` · budget ₹${p.budget}` : "");
 }
 
+// Log in or start as guest.
 async function signIn(path, body) {
   $("start-error").textContent = "";
   try {
@@ -74,6 +81,7 @@ $("login").addEventListener("submit", (event) => {
   signIn("/api/auth/login", Object.fromEntries(new FormData(event.target)));
 });
 
+// Draw the cart panel.
 function showCart(cart) {
   const box = $("cart");
   box.replaceChildren();
@@ -90,6 +98,7 @@ function showCart(cart) {
   for (const warning of cart.warnings) add(box, "p", warning, "error");
 }
 
+// Add a tool call to the list.
 function addTrace(event) {
   const item = add($("trace"), "li", "");
   const details = add(item, "details", "");
@@ -99,6 +108,7 @@ function addTrace(event) {
 }
 
 // Reads the server-sent events of one reply. (EventSource cannot send a POST.)
+// Read the reply bit by bit.
 async function readEvents(response, handle) {
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -114,6 +124,7 @@ async function readEvents(response, handle) {
   }
 }
 
+// Send a message and update the screen.
 async function say(message) {
   const messages = $("messages");
   add(messages, "div", message, "me");
@@ -160,10 +171,12 @@ $("send").addEventListener("submit", (event) => {
   say(message);
 });
 
+// The Yes and No buttons.
 for (const button of $("confirm").querySelectorAll("button")) {
   button.addEventListener("click", () => say(button.dataset.say));
 }
 
 $("signout").addEventListener("click", signOut);
 
+// Already logged in? Go straight to chat.
 if (token) showApp().catch(signOut);

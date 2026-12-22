@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 
 @dataclass
+# The AI asking to use a tool.
 class ToolCall:
     id: str
     name: str
@@ -21,6 +22,7 @@ class ToolCall:
 
 
 @dataclass
+# One answer from the AI.
 class LLMReply:
     text: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
@@ -29,10 +31,12 @@ class LLMReply:
     completion_tokens: int = 0
 
 
+# No AI model could answer.
 class LLMError(Exception):
     """No model could answer. The message is safe to show the user."""
 
 
+# Talks to the AI. To change company, change only settings.
 class LLM:
     def __init__(self, api_key: str, base_url: str, models: list[str],
                  temperature: float = 0.0, seed: int = 7):
@@ -42,6 +46,7 @@ class LLM:
         self.temperature = temperature
         self.seed = seed
 
+    # Send the chat and get the answer piece by piece.
     async def stream(self, messages: list[dict], tools: list[dict]) -> AsyncIterator:
         """Yield pieces of text as they arrive, then one final LLMReply.
 
@@ -49,6 +54,7 @@ class LLM:
         only while nothing has been shown to the user yet.
         """
         failure = None
+        # Try each model until one works.
         for model in self.models:
             reply = LLMReply(model=model)
             calls: dict[int, ToolCall] = {}
@@ -57,6 +63,7 @@ class LLM:
                     model=model, messages=messages, tools=tools, stream=True,
                     temperature=self.temperature, seed=self.seed,
                     stream_options={"include_usage": True})
+                # Read the answer as it arrives.
                 async for chunk in chunks:
                     if chunk.usage:
                         reply.prompt_tokens = chunk.usage.prompt_tokens
@@ -74,16 +81,19 @@ class LLM:
                         if part.function:
                             call.name = part.function.name or call.name
                             call.arguments += part.function.arguments or ""
+            # This model failed: try the next.
             except OpenAIError as error:
                 log.warning("model %s failed: %s", model, error)
                 failure = error
                 if reply.text:
                     break
                 continue
+            # Put the tool requests in order.
             reply.tool_calls = [calls[i] for i in sorted(calls)]
             if reply.text or reply.tool_calls:
                 yield reply
                 return
+        # Explain why nothing worked.
         if "per-day" in str(failure):
             raise LLMError("The free daily limit for AI requests is used up. "
                            "Please try again tomorrow.")

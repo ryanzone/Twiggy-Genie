@@ -16,6 +16,7 @@ from app.services.errors import CommerceError
 from app.services.simulator import run_simulator
 
 
+# Things to start with the app and stop with it.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Runs the MCP server and the order simulator while the web server is up."""
@@ -32,30 +33,37 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
+# The web app.
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+# Connect the web addresses.
 app.include_router(auth.router)
 app.include_router(eval_token.router)
 app.include_router(commerce.router)
 app.include_router(chat.router)
 # A plain route, not a mounted sub-app, so the URL is exactly /mcp with no redirect.
+# Connect the MCP door.
 app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))
 
 
+# Turn our errors into clear replies.
 @app.exception_handler(CommerceError)
 def commerce_error(_request: Request, error: CommerceError) -> JSONResponse:
     return JSONResponse({"code": error.code, "detail": error.message},
                         status_code=error.status)
 
 
+# The web page files.
 STATIC = config.BACKEND_DIR / "app" / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
+# The home page.
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+# A quick "I am alive" check.
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}

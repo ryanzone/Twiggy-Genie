@@ -4,10 +4,12 @@ from app.models import Dish, Restaurant
 from app.services.dataset import import_dataset
 
 
+# How many rows in a table.
 def count(session, model):
     return session.scalar(select(func.count()).select_from(model))
 
 
+# All data loads and ids stay the same.
 def test_import_loads_everything_with_original_ids(session):
     assert import_dataset(session) == (120, 3000)
 
@@ -23,6 +25,7 @@ def count_closed(session):
     return session.scalar(select(func.count()).where(Restaurant.is_open.is_(False)))
 
 
+# Loading twice makes no copies.
 def test_import_twice_updates_instead_of_duplicating(session):
     import_dataset(session)
     session.get(Dish, "D0001").price = 1

@@ -12,9 +12,11 @@ from app.schemas.profile import (
 )
 from app.services import auth
 
+# All these web addresses start with /api.
 router = APIRouter(prefix="/api")
 
 
+# Create an account.
 @router.post("/auth/signup", status_code=201)
 def signup(data: SignupRequest, session: SessionDep) -> TokenResponse:
     try:
@@ -23,6 +25,7 @@ def signup(data: SignupRequest, session: SessionDep) -> TokenResponse:
         raise HTTPException(409, "that email is already registered") from None
 
 
+# Log in.
 @router.post("/auth/login")
 def login(data: LoginRequest, session: SessionDep) -> TokenResponse:
     token = auth.login(session, data.email, data.password)
@@ -31,11 +34,13 @@ def login(data: LoginRequest, session: SessionDep) -> TokenResponse:
     return TokenResponse(token=token)
 
 
+# Show my profile.
 @router.get("/profile")
 def get_profile(user: CurrentUser) -> ProfileResponse:
     return ProfileResponse.model_validate(user)
 
 
+# Change my profile.
 @router.patch("/profile")
 def patch_profile(changes: ProfileUpdate, user: CurrentUser,
                   session: SessionDep) -> ProfileResponse:

@@ -19,6 +19,7 @@ from app.services.errors import CommerceError
 from app.services.search import block_reason, travel_to
 
 
+# Get the user's cart and hold it, so two requests cannot clash.
 def lock_cart(session: Session, user: User) -> Cart:
     """The user's cart, created if needed and locked until the transaction ends.
 
@@ -38,6 +39,7 @@ def lock_cart(session: Session, user: User) -> Cart:
     return cart
 
 
+# The restaurant must be open and in your city.
 def check_can_order_from(user: User, restaurant: Restaurant) -> None:
     if not restaurant.is_open:
         raise CommerceError("restaurant_closed", f"{restaurant.name} is closed")
@@ -47,6 +49,7 @@ def check_can_order_from(user: User, restaurant: Restaurant) -> None:
             f"{restaurant.name} is in {restaurant.city}; your address is in {user.city}")
 
 
+# Stop unsafe dishes.
 def check_dish_allowed(user: User, dish: Dish) -> None:
     """Allergen and diet rules. Called on add, on preview and on place."""
     blocked = block_reason(user, dish)
@@ -56,11 +59,13 @@ def check_dish_allowed(user: User, dish: Dish) -> None:
         raise CommerceError(code, f"{name} ({dish.id}) {why}")
 
 
+# Check every dish in the cart.
 def check_cart_allowed(user: User, cart: Cart) -> None:
     for item in cart.items:
         check_dish_allowed(user, item.dish)
 
 
+# Messages to show with the cart.
 def _warnings(user: User, total: int, items: list[CartItem]) -> list[str]:
     warnings = []
     if is_over_budget(total, user.budget):
@@ -75,11 +80,13 @@ def _warnings(user: User, total: int, items: list[CartItem]) -> list[str]:
     return warnings
 
 
+# Remove everything.
 def empty_cart(cart: Cart) -> None:
     cart.items.clear()
     cart.restaurant_id = None
 
 
+# Turn the saved cart into what we show, with totals.
 def view_of(session: Session, user: User, cart: Cart | None) -> CartView:
     if cart is None or not cart.items:
         return CartView(restaurant_id=None, restaurant_name=None, items=[],
@@ -107,11 +114,13 @@ def view_of(session: Session, user: User, cart: Cart | None) -> CartView:
     )
 
 
+# Show my cart.
 def view_cart(session: Session, user: User) -> CartView:
     cart = session.scalar(select(Cart).where(Cart.user_id == user.id))
     return view_of(session, user, cart)
 
 
+# Add, change or remove a dish.
 def change_cart(session: Session, user: User, change: CartChange) -> CartView:
     dish = session.get(Dish, change.dish_id)
     if dish is None:
@@ -119,6 +128,7 @@ def change_cart(session: Session, user: User, change: CartChange) -> CartView:
     cart = lock_cart(session, user)
     item = next((i for i in cart.items if i.dish_id == dish.id), None)
 
+    # Quantity 0 means remove.
     if change.quantity == 0:  # only possible with mode="set": remove
         if item is not None:
             cart.items.remove(item)
@@ -127,8 +137,10 @@ def change_cart(session: Session, user: User, change: CartChange) -> CartView:
         session.commit()
         return view_of(session, user, cart)
 
+    # Safety checks before adding.
     check_can_order_from(user, dish.restaurant)
     check_dish_allowed(user, dish)
+    # A cart can hold only one restaurant.
     if cart.items and cart.restaurant_id != dish.restaurant_id:
         if not change.replace_cart:
             raise CommerceError(
@@ -145,6 +157,7 @@ def change_cart(session: Session, user: User, change: CartChange) -> CartView:
     if quantity > MAX_QUANTITY:
         raise CommerceError("too_many", f"at most {MAX_QUANTITY} of one dish", 422)
 
+    # Save the dish.
     cart.restaurant_id = dish.restaurant_id
     if item is None:
         cart.items.append(CartItem(dish_id=dish.id, dish=dish, quantity=quantity))
@@ -154,6 +167,7 @@ def change_cart(session: Session, user: User, change: CartChange) -> CartView:
     return view_of(session, user, cart)
 
 
+# Empty my cart.
 def clear_cart(session: Session, user: User) -> CartView:
     cart = lock_cart(session, user)
     empty_cart(cart)

@@ -12,6 +12,7 @@ from app.agent.llm import LLMReply, ToolCall
 from app.models import Confirmation, Dish, Order, Restaurant, User
 
 
+# A pretend AI that says what the test tells it.
 class FakeLLM:
     def __init__(self):
         self.script = []  # each item: a str (final text) or [(tool name, arguments), ...]
@@ -84,6 +85,7 @@ def order_a_dish(llm, client, auth, quantity=1):
     return say(client, auth, "order dish D1")
 
 
+# No yes, no order.
 def test_preview_is_shown_and_nothing_is_placed_without_yes(client, llm, auth, session):
     events = order_a_dish(llm, client, auth)
 
@@ -92,6 +94,7 @@ def test_preview_is_shown_and_nothing_is_placed_without_yes(client, llm, auth, s
     assert orders(session) == []
 
 
+# Yes places it, without the AI.
 def test_yes_places_the_order_without_asking_the_model(client, llm, auth, session):
     order_a_dish(llm, client, auth)
 
@@ -103,6 +106,7 @@ def test_yes_places_the_order_without_asking_the_model(client, llm, auth, sessio
     assert "placed" in reply(events).lower()
 
 
+# The AI cannot order by itself.
 def test_the_model_never_gets_place_order_or_the_confirmation_id(client, llm, auth, session):
     order_a_dish(llm, client, auth)
     llm.script = [[("place_order", {"confirmation_id": "guess"})], "done"]
@@ -138,6 +142,7 @@ def test_no_keeps_the_cart(client, llm, auth, session):
     assert orders(session) == []
 
 
+# Big order: two yeses.
 def test_above_2000_needs_yes_twice(client, llm, auth, session):
     order_a_dish(llm, client, auth, quantity=11)
 
@@ -148,6 +153,7 @@ def test_above_2000_needs_yes_twice(client, llm, auth, session):
     assert [o.total for o in orders(session)] == [2200]
 
 
+# Unclear request gets a question.
 @pytest.mark.parametrize("message", ["something nice", "make it two"])
 def test_code_asks_instead_of_calling_the_model(client, llm, auth, message):
     events = say(client, auth, message)
@@ -195,6 +201,7 @@ def test_web_page_is_served(client):
     assert client.get("/static/app.js").status_code == 200
 
 
+# The preview always appears.
 def test_code_shows_the_preview_when_the_model_forgets(client, llm, auth, session):
     llm.script = [[("add_to_cart", {"dish_id": "D1"})], "Added it. Shall I show the preview?"]
 

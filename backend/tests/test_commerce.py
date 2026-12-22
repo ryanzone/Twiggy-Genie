@@ -14,6 +14,7 @@ from app.models import Confirmation, Dish, Restaurant, utcnow
 CENTRE = (12.9716, 77.5946)
 
 
+# Make a test restaurant.
 def restaurant(id, *, city="Bengaluru", north_km=0.0, is_open=True, cuisine="Chinese",
                rating=4.0, price_band=2):
     return Restaurant(
@@ -23,6 +24,7 @@ def restaurant(id, *, city="Bengaluru", north_km=0.0, is_open=True, cuisine="Chi
     )
 
 
+# Make a test dish.
 def dish(id, restaurant_id, *, price=100, prep=10, veg_type="veg", spice=1):
     return Dish(
         id=id, restaurant_id=restaurant_id, name=f"Dish {id}", veg_type=veg_type,
@@ -31,6 +33,7 @@ def dish(id, restaurant_id, *, price=100, prep=10, veg_type="veg", spice=1):
     )
 
 
+# Test food, added before each test.
 @pytest.fixture(autouse=True)
 def menu(session):
     session.add_all([
@@ -46,6 +49,7 @@ def menu(session):
     session.commit()
 
 
+# Make a test user.
 def new_user(client, **profile) -> dict:
     body = {"diet": "nonveg", "city": "Bengaluru", "budget": 500, **profile}
     token = client.post("/api/eval/token", json=body).json()["token"]
@@ -84,6 +88,7 @@ def ids(response) -> list[str]:
 
 # --- search and menus ---
 
+# Each filter gives the right places.
 @pytest.mark.parametrize("query, expected", [
     ("", ["R1", "R2", "R3"]),              # own city only, open ones first
     ("?open_only=true", ["R1", "R2"]),
@@ -123,6 +128,7 @@ def test_add_accumulates_and_set_replaces_or_removes(client, auth):
     assert (empty["items"], empty["total"], empty["restaurant_id"]) == ([], 0, None)
 
 
+# No mixing restaurants.
 def test_cart_holds_one_restaurant_unless_replaced(client, auth):
     add(client, auth, "D1")
     refused = add(client, auth, "D3")
@@ -165,6 +171,7 @@ def test_order_happy_path_copies_prices_and_empties_cart(client, auth):
     assert client.get("/api/cart", headers=auth).json()["items"] == []
 
 
+# A fake approval id fails.
 @pytest.mark.parametrize("confirmation_id", ["", "made-up"])
 def test_no_order_without_a_real_confirmation(client, auth, confirmation_id):
     add(client, auth)
@@ -176,6 +183,7 @@ def test_empty_cart_cannot_be_previewed(client, auth):
     assert client.post("/api/orders/preview", headers=auth).json()["code"] == "cart_empty"
 
 
+# An approval cannot be reused.
 def test_confirmation_works_once(client, auth):
     add(client, auth)
     confirmation_id = preview(client, auth)
@@ -192,6 +200,7 @@ def test_placing_cancels_the_other_open_confirmations(client, auth):
     assert place(client, auth, spare).json()["code"] == "confirmation_used"
 
 
+# An approval times out.
 def test_confirmation_expires(client, auth, session):
     add(client, auth)
     confirmation_id = preview(client, auth)
@@ -203,6 +212,7 @@ def test_confirmation_expires(client, auth, session):
     assert place(client, auth, confirmation_id).json()["code"] == "confirmation_expired"
 
 
+# Changing anything cancels the approval.
 @pytest.mark.parametrize("change", ["quantity", "price", "address"])
 def test_confirmation_is_bound_to_what_was_previewed(client, auth, session, change):
     add(client, auth)
@@ -230,6 +240,7 @@ def test_restaurant_closing_after_preview_blocks_the_order(client, auth, session
 
 # --- isolation ---
 
+# Users are kept apart.
 def test_users_cannot_see_or_use_each_others_things(client, auth):
     other = new_user(client)
     add(client, auth)
@@ -254,6 +265,7 @@ def test_commerce_needs_a_token(client):
 
 # --- lifecycle ---
 
+# An order goes through every step.
 def test_advance_walks_the_whole_lifecycle(client, auth):
     order_id = order(client, auth)
     seen = [client.post(f"/api/orders/{order_id}/advance", headers=auth).json()["status"]
@@ -263,6 +275,7 @@ def test_advance_walks_the_whole_lifecycle(client, auth):
     assert again.json()["code"] == "order_finished"
 
 
+# Cancel only early.
 @pytest.mark.parametrize("steps, allowed", [(0, True), (1, True), (2, False), (4, False)])
 def test_cancel_only_before_cooking(client, auth, steps, allowed):
     order_id = order(client, auth)
@@ -290,6 +303,7 @@ def test_clear_cart(client, auth):
     assert client.delete("/api/cart", headers=auth).json()["items"] == []
 
 
+# Search by dish name.
 @pytest.mark.parametrize("query, expected", [
     ("?dish=d3", ["R2"]), ("?dish=Dish D1", ["R1"]), ("?dish=biryani", []),
 ])

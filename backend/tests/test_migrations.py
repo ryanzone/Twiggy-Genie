@@ -10,6 +10,7 @@ from app.db import make_engine
 from app.models import Base
 
 
+# The database setup matches our tables.
 def test_migration_matches_models(tmp_path):
     url = f"sqlite:///{(tmp_path / 'migrated.db').as_posix()}"
     alembic_config = Config(BACKEND_DIR / "alembic.ini")

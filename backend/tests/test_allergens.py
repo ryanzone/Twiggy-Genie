@@ -3,6 +3,7 @@ import pytest
 from app.allergens import normalize_allergens
 
 
+# Typed allergy words are cleaned correctly.
 @pytest.mark.parametrize("given, stored", [
     (["Peanuts", " peanut "], ["peanut"]),
     (["nuts"], ["peanut", "tree_nut"]),

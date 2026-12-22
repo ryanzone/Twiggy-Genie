@@ -10,10 +10,12 @@ from app.schemas.commerce import DishOut, Menu, MenuFilters, RestaurantSummary, 
 from app.services.errors import CommerceError
 
 
+# Minutes from the restaurant to the user.
 def travel_to(user: User, restaurant: Restaurant) -> int:
     return travel_minutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
 
 
+# Is this dish unsafe for this user?
 def block_reason(user: User, dish: Dish) -> tuple[str, str] | None:
     """The guardrail verdict on one dish for one user."""
     return dish_block_reason(
@@ -22,12 +24,14 @@ def block_reason(user: User, dish: Dish) -> tuple[str, str] | None:
         dish_allergens=dish.allergens)
 
 
+# Does the dish name contain the searched words?
 def _name_has(dish: Dish, words: str | None) -> bool:
     """Every word appears in the dish name; "biryanis" finds "Biryani"."""
     name = dish.name.lower()
     return all(word.removesuffix("s") in name for word in (words or "").lower().split())
 
 
+# Does the dish pass the filters?
 def _matches(dish: Dish, travel: int, filters: SearchFilters | MenuFilters) -> bool:
     return not (
         (filters.veg and dish.veg_type != "veg")
@@ -37,9 +41,11 @@ def _matches(dish: Dish, travel: int, filters: SearchFilters | MenuFilters) -> b
     )
 
 
+# Find restaurants for this user.
 def search_restaurants(session: Session, user: User,
                        filters: SearchFilters) -> list[RestaurantSummary]:
     """Restaurants in the user's city: open ones first, then by rating and speed."""
+    # Start with restaurants in the user's city.
     query = (select(Restaurant)
              .where(Restaurant.city == user.city)
              .options(selectinload(Restaurant.dishes)))
@@ -52,6 +58,7 @@ def search_restaurants(session: Session, user: User,
     if filters.open_only:
         query = query.where(Restaurant.is_open)
 
+    # Keep a restaurant only if at least one dish fits.
     results = []
     for restaurant in session.scalars(query):
         travel = travel_to(user, restaurant)
@@ -71,10 +78,12 @@ def search_restaurants(session: Session, user: User,
             eta_minutes=travel + min(d.prep_minutes for d in dishes),
             matching_dishes=len(dishes),
         ))
+    # Open first, then best rated, then fastest.
     results.sort(key=lambda r: (not r.is_open, -r.rating, r.eta_minutes, r.id))
     return results[:filters.limit]
 
 
+# Show one restaurant's dishes.
 def get_menu(session: Session, user: User, restaurant_id: str, filters: MenuFilters) -> Menu:
     restaurant = session.get(Restaurant, restaurant_id)
     if restaurant is None:

@@ -9,6 +9,7 @@ from app.services.dataset import import_dataset
 from scripts.seed import DEMO_USERS, seed_users
 
 
+# Demo users are made once, passwords scrambled.
 def test_seed_creates_demo_logins_once(session):
     seed_users(session, password="pw-for-test")
     seed_users(session, password="pw-for-test")
@@ -21,6 +22,7 @@ def test_seed_creates_demo_logins_once(session):
         assert not verify_password("wrong", user.password_hash)
 
 
+# We know where every city is.
 def test_every_dataset_city_has_a_centre(session):
     from app.models import Restaurant
 
@@ -28,6 +30,7 @@ def test_every_dataset_city_has_a_centre(session):
     assert set(session.scalars(select(Restaurant.city))) == set(CITY_CENTRES)
 
 
+# Saved times keep their time zone.
 def test_timestamps_come_back_timezone_aware(session):
     seed_users(session, password="pw")
     user = session.scalars(select(User)).first()

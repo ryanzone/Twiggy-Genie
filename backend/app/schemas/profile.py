@@ -7,12 +7,14 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 from app.allergens import normalize_allergens
 from app.geo import CITY_CENTRES
 
+# Cities we accept, including old names.
 _CITIES = {name.lower(): name for name in CITY_CENTRES} | {
     "bangalore": "Bengaluru", "bombay": "Mumbai", "new delhi": "Delhi",
     "madras": "Chennai", "poona": "Pune",
 }
 
 
+# Reject a city we do not deliver to.
 def _known_city(value: str) -> str:
     city = _CITIES.get(value.strip().lower())
     if city is None:
@@ -20,6 +22,7 @@ def _known_city(value: str) -> str:
     return city
 
 
+# Rules for each value a user can send.
 Diet = Literal["veg", "jain", "eggetarian", "nonveg"]
 City = Annotated[str, AfterValidator(_known_city)]
 Allergens = Annotated[
@@ -36,6 +39,7 @@ Email = Annotated[str, StringConstraints(
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 
 
+# What we know about a user. Also the body of /api/eval/token.
 class ProfileFields(BaseModel):
     """What a user tells us about how they eat and where they are."""
 
@@ -45,17 +49,20 @@ class ProfileFields(BaseModel):
     budget: Budget | None = None
 
 
+# Extra things needed to create an account.
 class SignupRequest(ProfileFields):
     email: Email
     password: Password
     address: Address | None = None
 
 
+# What login needs.
 class LoginRequest(BaseModel):
     email: Email
     password: Annotated[str, Field(max_length=128)]
 
 
+# Changing a profile. Every field is optional.
 class ProfileUpdate(BaseModel):
     """PATCH: only the fields that are sent change."""
 
@@ -69,6 +76,7 @@ class ProfileUpdate(BaseModel):
     lng: Annotated[float, Field(ge=-180, le=180)] | None = None
     budget: Budget | None = None  # null removes the budget
 
+    # Some fields may be left out, but not set to empty.
     @field_validator("diet", "allergens", "city", "address", "lat", "lng", mode="before")
     @classmethod
     def not_null(cls, value):
@@ -78,10 +86,12 @@ class ProfileUpdate(BaseModel):
         return value
 
 
+# The reply holding the login key.
 class TokenResponse(BaseModel):
     token: str
 
 
+# What we show about a user. No password here.
 class ProfileResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)  # can be built from a User row
 

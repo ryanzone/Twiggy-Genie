@@ -23,6 +23,7 @@ def signup(client, **changes) -> str:
     return response.json()["token"]
 
 
+# Sign up, then see the profile.
 def test_signup_then_profile_shows_cleaned_values(client):
     token = signup(client)
 
@@ -35,6 +36,7 @@ def test_signup_then_profile_shows_cleaned_values(client):
     assert "password_hash" not in profile
 
 
+# No real passwords or keys are saved.
 def test_secrets_are_stored_only_as_hashes(client, session):
     token = signup(client)
 
@@ -42,12 +44,14 @@ def test_secrets_are_stored_only_as_hashes(client, session):
     assert session.scalars(select(AuthToken)).one().token_hash != token
 
 
+# One account per email.
 def test_same_email_twice_is_refused(client):
     signup(client)
     response = client.post("/api/auth/signup", json={**SIGNUP, "email": "ria@example.com"})
     assert response.status_code == 409
 
 
+# Right password works, wrong one does not.
 def test_login(client):
     signup(client)
     good = {"email": "RIA@example.com", "password": "correct-horse"}
@@ -59,11 +63,13 @@ def test_login(client):
         assert client.post("/api/auth/login", json=bad).status_code == 401
 
 
+# No key, no access.
 @pytest.mark.parametrize("headers", [{}, bearer("made-up"), {"Authorization": "Basic abc"}])
 def test_profile_needs_a_valid_token(client, headers):
     assert client.get("/api/profile", headers=headers).status_code == 401
 
 
+# Old keys stop working.
 def test_expired_token_is_refused(client, session):
     token = signup(client)
     session.scalars(select(AuthToken)).one().expires_at = utcnow() - timedelta(seconds=1)
@@ -72,6 +78,7 @@ def test_expired_token_is_refused(client, session):
     assert client.get("/api/profile", headers=bearer(token)).status_code == 401
 
 
+# Other fields stay the same.
 def test_profile_update_changes_only_what_is_sent(client):
     token = signup(client)
 
@@ -85,6 +92,7 @@ def test_profile_update_changes_only_what_is_sent(client):
     assert round(body["lat"]) == 19
 
 
+# Budget is optional, diet is not.
 def test_budget_can_be_removed_but_diet_cannot_be_null(client):
     token = signup(client)
 
@@ -95,6 +103,7 @@ def test_budget_can_be_removed_but_diet_cannot_be_null(client):
     assert bad.status_code == 422
 
 
+# Bad input is rejected.
 @pytest.mark.parametrize("change", [
     {"diet": "vegan"}, {"city": "Atlantis"}, {"budget": 0},
     {"password": "short"}, {"email": "not-an-email"},
@@ -104,6 +113,7 @@ def test_bad_signup_values_are_refused(client, change):
 
 
 # The contract the hidden tests depend on.
+# The graders get a new user every time.
 def test_eval_token_creates_a_fresh_user_each_time(client):
     body = {"diet": "jain", "allergens": ["gluten"], "city": "Delhi", "budget": 500}
 
@@ -121,6 +131,7 @@ def test_eval_token_creates_a_fresh_user_each_time(client):
     assert profiles[0]["budget"] == 500
 
 
+# Those two are optional.
 def test_eval_token_works_without_allergens_or_budget(client):
     response = client.post("/api/eval/token", json={"diet": "nonveg", "city": "Pune"})
     assert response.status_code == 200

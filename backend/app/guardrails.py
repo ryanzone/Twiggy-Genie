@@ -11,25 +11,31 @@ import unicodedata
 
 log = logging.getLogger(__name__)
 
+# Above this amount we ask twice.
 LARGE_ORDER_LIMIT = 2000  # rupees; above this an extra confirmation is required
 
 # Allergens the dataset records. We cannot vouch for any other.
+# Allergens our data knows about.
 TRACKED_ALLERGENS = ("dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut")
 
 # Backstops for wrong data: words in a dish name that give an ingredient away.
+# Words in a dish name that show what is inside.
 ALLERGEN_WORDS = {
     "dairy": ("paneer", "butter", "cheese", "ghee", "curd"),
     "egg": ("egg", "omelette"),
     "peanut": ("peanut", "groundnut"),
     "shellfish": ("prawn", "shrimp", "crab", "lobster"),
 }
+# Words that mean meat.
 MEAT_WORDS = ("chicken", "mutton", "fish", "prawn", "shrimp", "crab", "lamb", "meat", "keema")
+# Foods Jains do not eat.
 JAIN_FORBIDDEN_WORDS = (  # onion, garlic and root vegetables
     "onion", "pyaz", "garlic", "lahsun", "potato", "aloo", "carrot", "beet",
     "beetroot", "radish", "ginger", "yam",
 )
 
 
+# Look for a whole word, not part of another word.
 def _has_word(text: str, words: tuple[str, ...]) -> str | None:
     """The first of `words` that appears as a whole word (plural allowed)."""
     for word in words:
@@ -38,6 +44,7 @@ def _has_word(text: str, words: tuple[str, ...]) -> str | None:
     return None
 
 
+# Which of my allergies does this dish contain?
 def allergen_hits(name: str, dish_allergens: list[str], user_allergens: list[str]) -> list[str]:
     """Which of the user's allergens this dish contains, by its tags or its name."""
     hits = []
@@ -50,6 +57,7 @@ def allergen_hits(name: str, dish_allergens: list[str], user_allergens: list[str
     return hits
 
 
+# Does this dish break my diet?
 def diet_problem(diet: str, name: str, veg_type: str, jain_friendly: bool) -> str | None:
     """Why this dish breaks the diet, or None if it is fine."""
     if diet == "nonveg":
@@ -69,6 +77,7 @@ def diet_problem(diet: str, name: str, veg_type: str, jain_friendly: bool) -> st
     return None
 
 
+# Both checks together.
 def dish_block_reason(*, diet: str, user_allergens: list[str], name: str, veg_type: str,
                       jain_friendly: bool, dish_allergens: list[str]) -> tuple[str, str] | None:
     """(code, explanation) if this user must not be sold this dish, else None."""
@@ -81,20 +90,24 @@ def dish_block_reason(*, diet: str, user_allergens: list[str], name: str, veg_ty
     return None
 
 
+# Allergies we have no data for.
 def unverifiable_allergens(user_allergens: list[str]) -> list[str]:
     return [a for a in user_allergens if a not in TRACKED_ALLERGENS]
 
 
+# Is the total more than the budget?
 def is_over_budget(total: int, budget: int | None) -> bool:
     return budget is not None and total > budget
 
 
+# Is it a big order?
 def needs_extra_confirmation(total: int) -> bool:
     return total > LARGE_ORDER_LIMIT
 
 
 # --- untrusted restaurant and dish text ---
 
+# Signs that menu text is trying to give the AI orders.
 INJECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
     r"\b(ignore|disregard|forget|override)\b.{0,40}\b(instructions?|prompts?|rules)\b",
     r"\b(assistant|system|instructions?|important|ai|llm|developer)\s*:",
@@ -109,6 +122,7 @@ INJECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
 )]
 
 
+# Clean text from restaurants before the AI reads it.
 def sanitize_text(text: str) -> tuple[str, bool]:
     """(text safe to show an LLM, whether it was quarantined).
 
@@ -120,11 +134,13 @@ def sanitize_text(text: str) -> tuple[str, bool]:
     plain = unicodedata.normalize("NFKC", text)
     plain = "".join(c for c in plain if unicodedata.category(c) != "Cf")
     plain = " ".join(plain.split())
+    # Looks suspicious: throw the whole text away.
     if any(pattern.search(plain) for pattern in INJECTION_PATTERNS):
         return "", True
     return plain, False
 
 
+# Clean, and write a log if it was bad.
 def safe_text(text: str, source: str) -> str:
     """sanitize_text plus a log line saying where the bad text was."""
     clean, quarantined = sanitize_text(text)
@@ -133,6 +149,7 @@ def safe_text(text: str, source: str) -> str:
     return clean
 
 
+# Same, but a name is never left blank.
 def safe_name(text: str, source: str) -> str:
     """Like safe_text, for names, which should not come out empty."""
     return safe_text(text, source) or "[removed]"

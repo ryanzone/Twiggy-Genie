@@ -5,6 +5,7 @@ every allergen passes through here before it is stored.
 """
 
 # The dataset uses: dairy, egg, gluten, peanut, shellfish, soy, tree_nut.
+# Other words people type, and the name our data uses.
 ALIASES: dict[str, list[str]] = {
     "milk": ["dairy"], "lactose": ["dairy"],
     "eggs": ["egg"],
@@ -18,10 +19,14 @@ ALIASES: dict[str, list[str]] = {
 }
 
 
+# Clean up what the user typed.
 def normalize_allergens(allergens: list[str]) -> list[str]:
+    # A set keeps each allergen only once.
     result: set[str] = set()
     for raw in allergens:
+        # Small letters, no extra spaces.
         word = " ".join(raw.lower().split())
         if word:
+            # Swap in our name; unknown words stay as they are.
             result.update(ALIASES.get(word, [word]))
     return sorted(result)

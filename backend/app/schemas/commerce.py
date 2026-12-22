@@ -10,12 +10,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+# Most of one dish in one cart.
 MAX_QUANTITY = 50  # of one dish in one cart
 
 Minutes = Annotated[int, Field(gt=0, le=600)]
 Rupees = Annotated[int, Field(gt=0)]
 
 
+# What you can search by.
 class SearchFilters(BaseModel):
     """The dish filters (veg, max_price, min_spice, max_eta) must all be met by
     the same dish for a restaurant to match."""
@@ -33,6 +35,7 @@ class SearchFilters(BaseModel):
     limit: int = Field(10, ge=1, le=50)
 
 
+# One search result.
 class RestaurantSummary(BaseModel):
     id: str
     name: str
@@ -46,6 +49,7 @@ class RestaurantSummary(BaseModel):
     matching_dishes: int
 
 
+# What you can filter a menu by.
 class MenuFilters(BaseModel):
     veg: bool = False
     max_price: Rupees | None = None
@@ -53,6 +57,7 @@ class MenuFilters(BaseModel):
     max_eta: Minutes | None = None
 
 
+# One dish shown to the user.
 class DishOut(BaseModel):
     id: str
     name: str
@@ -67,6 +72,7 @@ class DishOut(BaseModel):
         description="why this user cannot order it; null if they can")
 
 
+# A restaurant and its dishes.
 class Menu(BaseModel):
     restaurant_id: str
     name: str
@@ -76,6 +82,7 @@ class Menu(BaseModel):
     dishes: list[DishOut]
 
 
+# A request to add, change or remove a dish.
 class CartChange(BaseModel):
     dish_id: str = Field(min_length=1, max_length=10)
     quantity: int = Field(1, ge=0, le=MAX_QUANTITY)
@@ -84,6 +91,7 @@ class CartChange(BaseModel):
     replace_cart: bool = Field(
         False, description="empty a cart holding another restaurant's dishes first")
 
+    # Adding zero of something makes no sense.
     @model_validator(mode="after")
     def adding_needs_a_quantity(self):
         if self.mode == "add" and self.quantity == 0:
@@ -91,6 +99,7 @@ class CartChange(BaseModel):
         return self
 
 
+# One row of the cart.
 class CartLine(BaseModel):
     dish_id: str
     name: str
@@ -99,6 +108,7 @@ class CartLine(BaseModel):
     line_total: int
 
 
+# The whole cart.
 class CartView(BaseModel):
     restaurant_id: str | None
     restaurant_name: str | None
@@ -112,6 +122,7 @@ class CartView(BaseModel):
     warnings: list[str] = []
 
 
+# The summary shown before ordering.
 class OrderPreview(BaseModel):
     confirmation_id: str
     expires_at: datetime
@@ -119,12 +130,14 @@ class OrderPreview(BaseModel):
     cart: CartView
 
 
+# What is needed to place an order.
 class PlaceOrder(BaseModel):
     confirmation_id: str = Field(min_length=1, max_length=64)
     confirm_large_order: bool = Field(
         False, description="must be true above 2000 rupees, after the user agreed again")
 
 
+# One row of an order.
 class OrderLine(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -134,6 +147,7 @@ class OrderLine(BaseModel):
     quantity: int
 
 
+# An order shown to the user.
 class OrderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
