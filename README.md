@@ -3,6 +3,8 @@
 A food-delivery backend (Twiggy) exposed through a remote MCP server, plus Genie, a
 web chat agent that uses the same tools.
 
+**Live link:** not deployed yet. Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and Docker. All commands run in `backend/`.
@@ -177,6 +179,22 @@ Model `nvidia/nemotron-3-ultra-550b-a55b:free`, temperature 0, seed 7. Last upda
 | 9 | jain food, gluten free | pass | - |
 <!-- evals:end -->
 
+## Deploy (Render + Neon, both free)
+
+1. At [neon.com](https://neon.com), create a project (Singapore region) and copy its
+   connection string.
+2. At [render.com](https://render.com), choose **New > Blueprint** and pick this repository.
+3. When asked, set `DATABASE_URL` to the Neon string and `OPENROUTER_API_KEY` to your key.
+4. Open `https://<your-service>.onrender.com/health`, then put the link at the top here.
+
+The free service sleeps after 15 idle minutes; the first visit then takes about a minute.
+Do not add an uptime pinger: it would also keep the database awake and use up Neon's
+monthly compute hours. To try the same image locally:
+
+```powershell
+docker build -t twiggy-genie backend
+```
+
 ## Demo logins
 
 Created by the seed script. Password: `SEED_PASSWORD` in `.env`
@@ -199,7 +217,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 5 | MCP server | Done |
 | 6 | Genie agent and chat UI (streaming, tool trace, cart panel) | Done |
 | 7 | Evals | Script done; 9 of the required 25 intents run |
-| 8 | Deploy and docs | Not started |
+| 8 | Deploy and docs | Docs and deploy files done; not deployed yet |
 
 ## Dataset notes
 
@@ -219,3 +237,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-22 | Phase 5: MCP server with 8 tools, bearer auth, client tests, Inspector check | Wrote all of it | Review pending |
 | 2026-12-23 | Phase 6: model adapter, ask/act rules, agent with order state machine, chat page, tests | Wrote all of it | Chose OpenRouter and supplied the key; review pending |
 | 2026-12-23 | Phase 7: eval runner and judge; fixed a judge bug, added dish-name search and an automatic preview after reading transcripts | Wrote all of it | Review pending |
+| 2026-12-23 | Phase 8: Dockerfile, Render blueprint, ARCHITECTURE.md, deploy guide | Wrote all of it | Review pending |
