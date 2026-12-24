@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 
 import httpx
+from dotenv import dotenv_values
 
 BACKEND = Path(__file__).resolve().parent.parent
 RESULTS = BACKEND / "evals" / "results"
@@ -27,7 +28,11 @@ README = BACKEND.parent / "README.md"
 EVAL_DB = BACKEND / "evals" / "eval.db"
 # One pinned model and temperature 0, with no fallback, so runs are comparable.
 # Always the same model, so results can be compared.
-MODEL = os.getenv("EVAL_MODEL") or "nvidia/nemotron-3-ultra-550b-a55b:free"
+_env = {**dotenv_values(BACKEND / ".env"), **os.environ}
+# Evals stay on Groq when it has a key, so chat (Gemini) does not share their quota.
+GROQ_KEY = "" if _env.get("LLM_API_KEY") else _env.get("GROQ_API_KEY") or ""
+MODEL = _env.get("EVAL_MODEL") or (
+    "openai/gpt-oss-120b" if GROQ_KEY else "nvidia/nemotron-3.5-lightning:free")
 TEMPERATURE = "0"
 FOLLOW_UP = "You choose a suitable option and show me the preview."
 
@@ -279,6 +284,9 @@ def main() -> None:
     os.environ["DATABASE_URL"] = f"sqlite:///{EVAL_DB.as_posix()}"
     os.environ["ORDER_STEP_SECONDS"] = "0"
     os.environ["LLM_MODELS"] = MODEL
+    if GROQ_KEY:
+        os.environ["LLM_API_KEY"] = GROQ_KEY
+        os.environ["LLM_BASE_URL"] = "https://api.groq.com/openai/v1"
     os.environ["LLM_TEMPERATURE"] = TEMPERATURE
     from app.config import DATASET_DIR
     from evals.judge import judge

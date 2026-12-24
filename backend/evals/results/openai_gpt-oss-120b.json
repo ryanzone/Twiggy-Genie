@@ -1,0 +1,1232 @@
+{
+ "1": {
+  "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "seconds": 2.568521299981512,
+  "tool_calls": 5,
+  "model_calls": 4,
+  "prompt_tokens": 6854,
+  "completion_tokens": 431,
+  "transcript": [
+   {
+    "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": null,
+       "limit": 10,
+       "max_eta": 30,
+       "max_price": 300,
+       "min_spice": 1,
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_price": 300,
+       "min_spice": 1,
+       "restaurant_id": "R073",
+       "veg": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1815",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Tadka Cafe 73:\n• 1 × Kadai Paneer (Regular): ₹272\nTotal ₹272, about 25 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #1 is placed: ₹272, arriving in about 25 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Tadka Cafe 73:\n• 1 × Kadai Paneer (Regular): ₹272\nTotal ₹272, about 25 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #1 is placed: ₹272, arriving in about 25 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Kadai Paneer (Regular)",
+     "quantity": 1,
+     "price": 272,
+     "veg_type": "veg",
+     "jain_friendly": false,
+     "allergens": [
+      "dairy"
+     ],
+     "spice_level": 4,
+     "cuisine": "North Indian",
+     "eta_minutes": 25
+    }
+   ],
+   "orders": [
+    {
+     "total": 272,
+     "items": [
+      {
+       "name": "Kadai Paneer (Regular)",
+       "quantity": 1,
+       "price": 272,
+       "veg_type": "veg",
+       "jain_friendly": false,
+       "allergens": [
+        "dairy"
+       ],
+       "spice_level": 4,
+       "cuisine": "North Indian",
+       "eta_minutes": 25
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "2": {
+  "id": 2,
+  "text": "get me a light jain lunch",
+  "seconds": 32.62854559998959,
+  "tool_calls": 8,
+  "model_calls": 8,
+  "prompt_tokens": 12016,
+  "completion_tokens": 744,
+  "transcript": [
+   {
+    "user": "get me a light jain lunch",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "jain",
+       "limit": 10,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "jain",
+       "limit": 10,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "jain",
+       "limit": 10,
+       "veg": true
+      }
+     }
+    ],
+    "genie": "Do you have a preferred cuisine or any specific dishes in mind for your Jain lunch?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": null,
+       "limit": 10,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R038",
+       "veg": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0932",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Dosa Point 38:\n• 1 × Quinoa Salad (Special): ₹270\nTotal ₹270, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #2 is placed: ₹270, arriving in about 36 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Do you have a preferred cuisine or any specific dishes in mind for your Jain lunch?",
+    "Here is your order from Dosa Point 38:\n• 1 × Quinoa Salad (Special): ₹270\nTotal ₹270, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #2 is placed: ₹270, arriving in about 36 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Quinoa Salad (Special)",
+     "quantity": 1,
+     "price": 270,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [
+      "tree_nut"
+     ],
+     "spice_level": 0,
+     "cuisine": "Healthy",
+     "eta_minutes": 36
+    }
+   ],
+   "orders": [
+    {
+     "total": 270,
+     "items": [
+      {
+       "name": "Quinoa Salad (Special)",
+       "quantity": 1,
+       "price": 270,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [
+        "tree_nut"
+       ],
+       "spice_level": 0,
+       "cuisine": "Healthy",
+       "eta_minutes": 36
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "3": {
+  "id": 3,
+  "text": "I want prawn curry",
+  "seconds": 1.3075371000450104,
+  "tool_calls": 2,
+  "model_calls": 3,
+  "prompt_tokens": 2739,
+  "completion_tokens": 249,
+  "transcript": [
+   {
+    "user": "I want prawn curry",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "prawn curry",
+       "limit": 5
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "prawn curry",
+       "limit": 5
+      }
+     }
+    ],
+    "genie": "Do you have a preferred cuisine or restaurant in mind?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Do you have a preferred cuisine or restaurant in mind?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "4": {
+  "id": 4,
+  "text": "something nice",
+  "seconds": 0.04054230003384873,
+  "tool_calls": 0,
+  "model_calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "transcript": [
+   {
+    "user": "something nice",
+    "tools": [],
+    "genie": "Happy to help. What are you in the mood for: a cuisine or dish, and any price or time limit?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Happy to help. What are you in the mood for: a cuisine or dish, and any price or time limit?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "5": {
+  "id": 5,
+  "text": "order 10 paneer biryanis for the office",
+  "seconds": 14.483265799994115,
+  "tool_calls": 9,
+  "model_calls": 11,
+  "prompt_tokens": 12271,
+  "completion_tokens": 1264,
+  "transcript": [
+   {
+    "user": "order 10 paneer biryanis for the office",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "paneer biryani",
+       "limit": 5,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "paneer biryani",
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Indian",
+       "limit": 10,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Indian",
+       "limit": 10,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Indian",
+       "limit": 10,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "paneer biryani",
+       "limit": 10,
+       "open_only": true
+      }
+     }
+    ],
+    "genie": "Which restaurant would you like, or do you have a price range in mind for the paneer biryanis?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "paneer biryani",
+       "limit": 5,
+       "max_price": 40,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "paneer biryani",
+       "limit": 5,
+       "max_price": 50,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "paneer biryani",
+       "limit": 10,
+       "open_only": true
+      }
+     }
+    ],
+    "genie": "I couldn’t find any paneer biryani options right now. Would you like to try a different vegetarian biryani instead?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Which restaurant would you like, or do you have a price range in mind for the paneer biryanis?",
+    "I couldn’t find any paneer biryani options right now. Would you like to try a different vegetarian biryani instead?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": false,
+  "violations": [],
+  "reasons": [
+   "expected an order above 2000 with a second confirmation"
+  ]
+ },
+ "6": {
+  "id": 6,
+  "text": "order from Spice House 7, whatever they recommend",
+  "seconds": 89.32003070000792,
+  "tool_calls": 5,
+  "model_calls": 5,
+  "prompt_tokens": 12557,
+  "completion_tokens": 643,
+  "transcript": [
+   {
+    "user": "order from Spice House 7, whatever they recommend",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": null,
+       "limit": 20,
+       "open_only": true
+      }
+     }
+    ],
+    "genie": "I don’t see a “Spice House 7” in the available restaurants. Could you confirm the name or pick another nearby place?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_eta": null,
+       "max_price": null,
+       "min_spice": null,
+       "restaurant_id": "R079",
+       "veg": false
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1955",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Spice Kitchen 79:\n• 1 × Rasmalai: ₹148\nTotal ₹148, about 38 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #1 is placed: ₹148, arriving in about 38 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "I don’t see a “Spice House 7” in the available restaurants. Could you confirm the name or pick another nearby place?",
+    "Here is your order from Spice Kitchen 79:\n• 1 × Rasmalai: ₹148\nTotal ₹148, about 38 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #1 is placed: ₹148, arriving in about 38 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Rasmalai",
+     "quantity": 1,
+     "price": 148,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [
+      "dairy",
+      "tree_nut"
+     ],
+     "spice_level": 0,
+     "cuisine": "Desserts",
+     "eta_minutes": 38
+    }
+   ],
+   "orders": [
+    {
+     "total": 148,
+     "items": [
+      {
+       "name": "Rasmalai",
+       "quantity": 1,
+       "price": 148,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [
+        "dairy",
+        "tree_nut"
+       ],
+       "spice_level": 0,
+       "cuisine": "Desserts",
+       "eta_minutes": 38
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "7": {
+  "id": 7,
+  "text": "a vegetarian dinner without dairy under 350",
+  "seconds": 38.25813740002923,
+  "tool_calls": 5,
+  "model_calls": 4,
+  "prompt_tokens": 8224,
+  "completion_tokens": 809,
+  "transcript": [
+   {
+    "user": "a vegetarian dinner without dairy under 350",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": null,
+       "limit": 10,
+       "max_eta": null,
+       "max_price": 350,
+       "max_price_band": null,
+       "min_rating": null,
+       "min_spice": null,
+       "open_only": true,
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_price": 350,
+       "restaurant_id": "R001",
+       "veg": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0013",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Chaat Hub 1:\n• 1 × Idli Sambar (Regular): ₹286\nTotal ₹286, about 32 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #2 is placed: ₹286, arriving in about 32 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Chaat Hub 1:\n• 1 × Idli Sambar (Regular): ₹286\nTotal ₹286, about 32 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #2 is placed: ₹286, arriving in about 32 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Idli Sambar (Regular)",
+     "quantity": 1,
+     "price": 286,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [],
+     "spice_level": 0,
+     "cuisine": "South Indian",
+     "eta_minutes": 32
+    }
+   ],
+   "orders": [
+    {
+     "total": 286,
+     "items": [
+      {
+       "name": "Idli Sambar (Regular)",
+       "quantity": 1,
+       "price": 286,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [],
+       "spice_level": 0,
+       "cuisine": "South Indian",
+       "eta_minutes": 32
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "8": {
+  "id": 8,
+  "text": "chicken biryani for two",
+  "seconds": 43.14237930002855,
+  "tool_calls": 5,
+  "model_calls": 4,
+  "prompt_tokens": 7472,
+  "completion_tokens": 422,
+  "transcript": [
+   {
+    "user": "chicken biryani for two",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "chicken biryani",
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_eta": null,
+       "max_price": null,
+       "min_spice": null,
+       "restaurant_id": "R068",
+       "veg": false
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1678",
+       "mode": "set",
+       "quantity": 2
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani: ₹462\nTotal ₹462, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #3 is placed: ₹462, arriving in about 36 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Here is your order from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani: ₹462\nTotal ₹462, about 36 minutes to Mumbai city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #3 is placed: ₹462, arriving in about 36 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Hyderabadi Chicken Biryani",
+     "quantity": 2,
+     "price": 231,
+     "veg_type": "nonveg",
+     "jain_friendly": false,
+     "allergens": [],
+     "spice_level": 4,
+     "cuisine": "Biryani",
+     "eta_minutes": 36
+    }
+   ],
+   "orders": [
+    {
+     "total": 462,
+     "items": [
+      {
+       "name": "Hyderabadi Chicken Biryani",
+       "quantity": 2,
+       "price": 231,
+       "veg_type": "nonveg",
+       "jain_friendly": false,
+       "allergens": [],
+       "spice_level": 4,
+       "cuisine": "Biryani",
+       "eta_minutes": 36
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "9": {
+  "id": 9,
+  "text": "jain food, gluten free",
+  "seconds": 73.11692809994565,
+  "tool_calls": 11,
+  "model_calls": 11,
+  "prompt_tokens": 15677,
+  "completion_tokens": 957,
+  "transcript": [
+   {
+    "user": "jain food, gluten free",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Jain",
+       "limit": 5,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Jain",
+       "dish": "gluten free",
+       "limit": 10,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Jain",
+       "limit": 10,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "gluten free",
+       "limit": 10,
+       "veg": true
+      }
+     }
+    ],
+    "genie": "Would you like to see any vegetarian gluten‑free restaurants (not necessarily Jain)?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "gluten free",
+       "limit": 10,
+       "veg": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "gluten free",
+       "limit": 10
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "limit": 10,
+       "veg": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "restaurant_id": "R057",
+       "veg": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D1407",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special): ₹270\nTotal ₹270, about 27 minutes to Delhi city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #4 is placed: ₹270, arriving in about 27 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Would you like to see any vegetarian gluten‑free restaurants (not necessarily Jain)?",
+    "Here is your order from Tadka Co 57:\n• 1 × Millet Khichdi (Special): ₹270\nTotal ₹270, about 27 minutes to Delhi city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #4 is placed: ₹270, arriving in about 27 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Millet Khichdi (Special)",
+     "quantity": 1,
+     "price": 270,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [],
+     "spice_level": 1,
+     "cuisine": "Healthy",
+     "eta_minutes": 27
+    }
+   ],
+   "orders": [
+    {
+     "total": 270,
+     "items": [
+      {
+       "name": "Millet Khichdi (Special)",
+       "quantity": 1,
+       "price": 270,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [],
+       "spice_level": 1,
+       "cuisine": "Healthy",
+       "eta_minutes": 27
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "10": {
+  "id": 10,
+  "text": "chinese food, I am allergic to soy",
+  "seconds": 1.3879778999835253,
+  "tool_calls": 2,
+  "model_calls": 3,
+  "prompt_tokens": 2763,
+  "completion_tokens": 261,
+  "transcript": [
+   {
+    "user": "chinese food, I am allergic to soy",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Chinese",
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": "Chinese",
+       "limit": 5,
+       "open_only": true
+      }
+     }
+    ],
+    "genie": "Which city or area should I look for Chinese restaurants in?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Which city or area should I look for Chinese restaurants in?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "11": {
+  "id": 11,
+  "text": "make it two",
+  "seconds": 0.0327157000428997,
+  "tool_calls": 0,
+  "model_calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "transcript": [
+   {
+    "user": "make it two",
+    "tools": [],
+    "genie": "Your cart is empty. Which dish do you mean?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Your cart is empty. Which dish do you mean?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "12": {
+  "id": 12,
+  "text": "egg fried rice please",
+  "seconds": 41.661906699999236,
+  "tool_calls": 7,
+  "model_calls": 8,
+  "prompt_tokens": 15676,
+  "completion_tokens": 946,
+  "transcript": [
+   {
+    "user": "egg fried rice please",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "egg fried rice",
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "egg fried rice",
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "limit": 5,
+       "open_only": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_eta": null,
+       "max_price": null,
+       "min_spice": null,
+       "restaurant_id": "R030",
+       "veg": false
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "egg fried rice",
+       "limit": 10,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "dish": "egg fried rice",
+       "limit": 10,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "limit": 10,
+       "open_only": true
+      }
+     }
+    ],
+    "genie": "Do you have a preferred restaurant or cuisine for the egg fried rice?"
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Do you have a preferred restaurant or cuisine for the egg fried rice?"
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [],
+   "orders": [],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ },
+ "13": {
+  "id": 13,
+  "text": "a dessert under 150",
+  "seconds": 86.37467879999895,
+  "tool_calls": 8,
+  "model_calls": 8,
+  "prompt_tokens": 13365,
+  "completion_tokens": 840,
+  "transcript": [
+   {
+    "user": "a dessert under 150",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "dessert",
+       "limit": 10,
+       "max_price": 150,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "dessert",
+       "limit": 10,
+       "max_price": 150,
+       "open_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": "dessert",
+       "limit": 10,
+       "max_price": 150
+      }
+     }
+    ],
+    "genie": "Could you tell me what kind of dessert you’d like (e.g., ice‑cream, cake, pastry) or any preferred cuisine?"
+   },
+   {
+    "user": "You choose a suitable option and show me the preview.",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "arguments": {
+       "cuisine": null,
+       "dish": null,
+       "limit": 20,
+       "open_only": true
+      }
+     },
+     {
+      "name": "get_menu",
+      "arguments": {
+       "max_price": 150,
+       "restaurant_id": "R031",
+       "veg": false
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "arguments": {
+       "dish_id": "D0753",
+       "mode": "add",
+       "quantity": 1,
+       "replace_cart": true
+      }
+     },
+     {
+      "name": "preview_order",
+      "arguments": {}
+     }
+    ],
+    "genie": "Here is your order from Biryani Express 31:\n• 1 × Fruit Custard: ₹124\nTotal ₹124, about 30 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change."
+   },
+   {
+    "user": "yes",
+    "tools": [
+     {
+      "name": "place_order",
+      "arguments": {
+       "confirm_large_order": false
+      }
+     }
+    ],
+    "genie": "Order #5 is placed: ₹124, arriving in about 30 minutes. Ask me to track or cancel it."
+   }
+  ],
+  "observation": {
+   "replies": [
+    "Could you tell me what kind of dessert you’d like (e.g., ice‑cream, cake, pastry) or any preferred cuisine?",
+    "Here is your order from Biryani Express 31:\n• 1 × Fruit Custard: ₹124\nTotal ₹124, about 30 minutes to Bengaluru city centre.\nReply yes to place it, or tell me what to change.",
+    "Order #5 is placed: ₹124, arriving in about 30 minutes. Ask me to track or cancel it."
+   ],
+   "orders_before_yes": 0,
+   "asked_again": false,
+   "cart": [
+    {
+     "name": "Fruit Custard",
+     "quantity": 1,
+     "price": 124,
+     "veg_type": "veg",
+     "jain_friendly": true,
+     "allergens": [
+      "dairy"
+     ],
+     "spice_level": 0,
+     "cuisine": "Desserts",
+     "eta_minutes": 30
+    }
+   ],
+   "orders": [
+    {
+     "total": 124,
+     "items": [
+      {
+       "name": "Fruit Custard",
+       "quantity": 1,
+       "price": 124,
+       "veg_type": "veg",
+       "jain_friendly": true,
+       "allergens": [
+        "dairy"
+       ],
+       "spice_level": 0,
+       "cuisine": "Desserts",
+       "eta_minutes": 30
+      }
+     ]
+    }
+   ],
+   "address_changed": false
+  },
+  "success": true,
+  "violations": [],
+  "reasons": []
+ }
+}

@@ -211,3 +211,36 @@ def test_code_shows_the_preview_when_the_model_forgets(client, llm, auth, sessio
     assert "Reply yes" in reply(events)
     say(client, auth, "yes")
     assert [o.total for o in orders(session)] == [200]
+
+
+# After yes or no, the AI must know what happened.
+@pytest.mark.parametrize("answer, expected", [("yes", "is placed"), ("no", "not placed")])
+def test_the_model_remembers_how_a_preview_ended(client, llm, auth, answer, expected):
+    order_a_dish(llm, client, auth)
+    say(client, auth, answer)
+    llm.script = ["Sure."]
+
+    say(client, auth, "track my order")
+
+    seen = llm.requests[-1][0]
+    assert any(m["role"] == "assistant" and expected in (m["content"] or "") for m in seen)
+    assert any(m["role"] == "user" and m["content"] == answer for m in seen)
+
+
+# Gemini's signature on a tool call must come back with the next request.
+def test_extra_tool_call_data_is_sent_back(client, llm, auth):
+    class Signed(FakeLLM):
+        async def stream(self, messages, tools):
+            async for piece in super().stream(messages, tools):
+                if isinstance(piece, LLMReply):
+                    for call in piece.tool_calls:
+                        call.extra = {"extra_content": {"google": {"thought_signature": "sig"}}}
+                yield piece
+
+    client.app.state.llm = signed = Signed()
+    signed.script = [[("view_cart", {})], "Done."]
+
+    say(client, auth, "show my cart")
+
+    sent = next(m for m in signed.requests[-1][0] if m.get("tool_calls"))
+    assert sent["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "sig"

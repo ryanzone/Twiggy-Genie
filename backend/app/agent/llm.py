@@ -19,6 +19,8 @@ class ToolCall:
     id: str
     name: str
     arguments: str  # JSON text, as the model wrote it
+    # Provider data that must be sent back unchanged (Gemini's thought signature).
+    extra: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -40,11 +42,13 @@ class LLMError(Exception):
 class LLM:
     def __init__(self, api_key: str, base_url: str, models: list[str],
                  temperature: float = 0.0, seed: int = 7):
+        # A retry waits as long as the provider asks, which rides out per-minute limits.
         self.client = AsyncOpenAI(api_key=api_key, base_url=base_url,
-                                  timeout=60, max_retries=1)
+                                  timeout=60, max_retries=5)
         self.models = models
         self.temperature = temperature
-        self.seed = seed
+        # Gemini rejects requests that carry a seed.
+        self.extra = {} if "googleapis.com" in base_url else {"seed": seed}
 
     # Send the chat and get the answer piece by piece.
     async def stream(self, messages: list[dict], tools: list[dict]) -> AsyncIterator:
@@ -61,8 +65,8 @@ class LLM:
             try:
                 chunks = await self.client.chat.completions.create(
                     model=model, messages=messages, tools=tools, stream=True,
-                    temperature=self.temperature, seed=self.seed,
-                    stream_options={"include_usage": True})
+                    temperature=self.temperature, stream_options={"include_usage": True},
+                    **self.extra)
                 # Read the answer as it arrives.
                 async for chunk in chunks:
                     if chunk.usage:
@@ -78,6 +82,7 @@ class LLM:
                     for part in delta.tool_calls or []:
                         call = calls.setdefault(part.index, ToolCall("", "", ""))
                         call.id = part.id or call.id
+                        call.extra.update(part.model_extra or {})
                         if part.function:
                             call.name = part.function.name or call.name
                             call.arguments += part.function.arguments or ""

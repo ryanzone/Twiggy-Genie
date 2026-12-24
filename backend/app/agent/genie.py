@@ -106,10 +106,15 @@ class Turn:
         # Is an order waiting for a yes?
         pending, conversation.pending = conversation.pending, None
         if pending:
+            # The model was not asked here, so note the outcome in its history.
             if decide.is_yes(text):
-                return await self.place(pending)
+                answer = await self.place(pending)
+                self.remember([{"role": "user", "content": text}], answer)
+                return answer
             if decide.is_no(text):
-                return "Okay, I have not placed it. Your cart is still there; what should change?"
+                answer = "Okay, I have not placed it. Your cart is still there; what should change?"
+                self.remember([{"role": "user", "content": text}], answer)
+                return answer
             # Anything else drops the preview: a later "yes" needs a new one.
 
         # Ask a question ourselves if the request is unclear.
@@ -166,7 +171,7 @@ class Turn:
                 return reply.text
             new.append({"role": "assistant", "content": reply.text or None, "tool_calls": [
                 {"id": c.id, "type": "function",
-                 "function": {"name": c.name, "arguments": c.arguments}}
+                 "function": {"name": c.name, "arguments": c.arguments}, **c.extra}
                 for c in reply.tool_calls]})
             preview = None
             # Run each tool the AI asked for.

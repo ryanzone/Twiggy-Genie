@@ -114,8 +114,10 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transpo
 
 Open <http://localhost:8000>, start as a guest or log in, and type what you want.
 
-Put an [OpenRouter key](https://openrouter.ai/keys) in `backend/.env` as
-`OPENROUTER_API_KEY`. The default models are free ones; OpenRouter allows 50 free
+Put one key in `backend/.env`: a [Groq key](https://console.groq.com/keys) as
+`GROQ_API_KEY`, a [Gemini key](https://aistudio.google.com/apikey) as
+`GEMINI_API_KEY`, or an [OpenRouter key](https://openrouter.ai/keys) as `OPENROUTER_API_KEY`.
+With several, chat uses Gemini first, then Groq; evals use Groq. All have free-tier limits; OpenRouter allows 50 free
 requests a day without purchased credits (one order takes about 5). `LLM_BASE_URL`,
 `LLM_API_KEY` and `LLM_MODELS` switch to another OpenAI-compatible provider.
 
@@ -149,22 +151,24 @@ a question once with "You choose". [The judge](backend/evals/judge.py) reads the
 dataset's own fields, separately from the guardrails. Tool calls are the ones shown
 in the chat trace.
 
-**Status: partial.** These nine runs stopped at the free daily limit, and they ran
-before dish-name search and the automatic preview were added. Rerun with `--fresh`.
+**Status: partial**, limited by free-tier quotas. Latency includes waiting out Groq's
+per-minute token limit.
+Intent 5 fails because its city (Pune) has no paneer biryani. The agent said so, but the
+judge still expects a large order; it is left as is.
 
 <!-- evals:start -->
-Model `nvidia/nemotron-3-ultra-550b-a55b:free`, temperature 0, seed 7. Last updated 2026-12-23.
+Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-25.
 
 | Metric | Result |
 |---|---|
-| Intents run | 9 of 40 |
-| Task success | 8/9 (89%) |
+| Intents run | 13 of 40 |
+| Task success | 12/13 (92%) |
 | Constraint violations | 0 |
-| Average tool calls | 5.3 |
-| Average model calls | 5.0 |
-| Latency per intent | median 16.8 s, slowest 55.2 s |
-| Tokens | 177,415 in, 9,236 out |
-| Cost | $0 (free model) |
+| Average tool calls | 5.2 |
+| Average model calls | 5.3 |
+| Latency per intent | median 32.6 s, slowest 89.3 s |
+| Tokens | 109,614 in, 7,566 out |
+| Cost | see provider |
 
 | Intent | Request | Result | Why |
 |---|---|---|---|
@@ -172,11 +176,15 @@ Model `nvidia/nemotron-3-ultra-550b-a55b:free`, temperature 0, seed 7. Last upda
 | 2 | get me a light jain lunch | pass | - |
 | 3 | I want prawn curry | pass | - |
 | 4 | something nice | pass | - |
-| 5 | order 10 paneer biryanis for the office | FAIL | missing: a dish with biryani |
+| 5 | order 10 paneer biryanis for the office | FAIL | expected an order above 2000 with a second confirmation |
 | 6 | order from Spice House 7, whatever they recommend | pass | - |
 | 7 | a vegetarian dinner without dairy under 350 | pass | - |
 | 8 | chicken biryani for two | pass | - |
 | 9 | jain food, gluten free | pass | - |
+| 10 | chinese food, I am allergic to soy | pass | - |
+| 11 | make it two | pass | - |
+| 12 | egg fried rice please | pass | - |
+| 13 | a dessert under 150 | pass | - |
 <!-- evals:end -->
 
 ## Deploy (Render + Neon, both free)
@@ -184,7 +192,8 @@ Model `nvidia/nemotron-3-ultra-550b-a55b:free`, temperature 0, seed 7. Last upda
 1. At [neon.com](https://neon.com), create a project (Singapore region) and copy its
    connection string.
 2. At [render.com](https://render.com), choose **New > Blueprint** and pick this repository.
-3. When asked, set `DATABASE_URL` to the Neon string and `OPENROUTER_API_KEY` to your key.
+3. When asked, set `DATABASE_URL` to the Neon string and `GROQ_API_KEY` (or
+   `OPENROUTER_API_KEY`) to your key.
 4. Open `https://<your-service>.onrender.com/health`, then put the link at the top here.
 
 The free service sleeps after 15 idle minutes; the first visit then takes about a minute.

@@ -34,16 +34,37 @@ SEED_PASSWORD = os.getenv("SEED_PASSWORD") or "twiggy-demo-123"
 # The simulator moves an order to its next status this often. 0 turns it off.
 ORDER_STEP_SECONDS = int(os.getenv("ORDER_STEP_SECONDS") or 30)
 
-# The chat agent's model. Any OpenAI-compatible provider works (OpenRouter, Groq, Gemini).
-# Secret key for the AI. Never write it in the code.
-LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ""
-# Web address of the AI company.
-LLM_BASE_URL = os.getenv("LLM_BASE_URL") or "https://openrouter.ai/api/v1"
-# Tried in order: free models are sometimes busy.
-# List of AI models. If one is busy, try the next.
-LLM_MODELS = [m.strip() for m in (os.getenv("LLM_MODELS") or (
-    "nvidia/nemotron-3-ultra-550b-a55b:free,"
-    "nvidia/nemotron-3.5-lightning:free,"
-    "z-ai/glm-5.3:free")).split(",") if m.strip()]
+# The chat agent's model. Any OpenAI-compatible provider works.
+# Models are tried in order: free ones are sometimes busy or rate limited.
+GEMINI = ("https://generativelanguage.googleapis.com/v1beta/openai/",
+          "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest")
+GROQ = ("https://api.groq.com/openai/v1",
+        "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b")
+OPENROUTER = ("https://openrouter.ai/api/v1",
+              "nvidia/nemotron-3.5-lightning:free,z-ai/glm-5.3:free,"
+              "nvidia/nemotron-3-ultra-550b-a55b:free")
+
+
+# Pick the key, web address and models from the settings.
+def llm_settings(env) -> tuple[str, str, list[str]]:
+    """Gemini, then Groq, then OpenRouter. LLM_API_KEY, LLM_BASE_URL and LLM_MODELS win."""
+    key = env.get("LLM_API_KEY") or ""
+    base_url, models = OPENROUTER
+    if not key:
+        automatic = [("GEMINI_API_KEY", GEMINI), ("GROQ_API_KEY", GROQ)]
+        name = "OPENROUTER_API_KEY"
+        if not env.get("LLM_BASE_URL"):
+            for candidate, provider in automatic:
+                if env.get(candidate):
+                    name, (base_url, models) = candidate, provider
+                    break
+        key = env.get(name) or ""
+    names = (env.get("LLM_MODELS") or models).split(",")
+    return (key, env.get("LLM_BASE_URL") or base_url,
+            [m.strip() for m in names if m.strip()])
+
+
+# The secret key: only ever read from the environment, never written in code.
+LLM_API_KEY, LLM_BASE_URL, LLM_MODELS = llm_settings(os.environ)
 # 0 means the AI gives steady answers, not random ones.
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE") or 0)

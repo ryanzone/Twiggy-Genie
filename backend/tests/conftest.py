@@ -8,6 +8,8 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["ORDER_STEP_SECONDS"] = "0"
 os.environ["OPENROUTER_API_KEY"] = ""  # tests must never call a real model
 os.environ["LLM_API_KEY"] = ""
+os.environ["GROQ_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
