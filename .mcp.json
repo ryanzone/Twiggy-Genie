@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "npx",
+      "args": [
+        "shadcn@latest",
+        "mcp"
+      ]
+    },
+    "shaders": {
+      "type": "http",
+      "url": "https://shaders.com/mcp"
+    }
+  }
+}

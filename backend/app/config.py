@@ -15,6 +15,9 @@ DATASET_DIR = BACKEND_DIR / "data" / "twiggy_genie_v1"
 # Load our secret settings from .env.
 load_dotenv(BACKEND_DIR / ".env")
 
+# The built Next.js page ("npm run build" in frontend/).
+WEB_DIR = Path(os.getenv("WEB_DIR") or BACKEND_DIR.parent / "frontend" / "out")
+
 
 def normalize_database_url(url: str) -> str:
     """Hosts like Neon give "postgresql://..."; SQLAlchemy needs the driver named."""

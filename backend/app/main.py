@@ -55,12 +55,21 @@ def commerce_error(_request: Request, error: CommerceError) -> JSONResponse:
 # The web page files.
 STATIC = config.BACKEND_DIR / "app" / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+# The Next.js build, when there is one. Without it the plain page is served.
+WEB = config.WEB_DIR
+if (WEB / "_next").is_dir():
+    app.mount("/_next", StaticFiles(directory=WEB / "_next"), name="next")
+
+
+def home_page():
+    built = WEB / "index.html"
+    return built if built.is_file() else STATIC / "index.html"
 
 
 # The home page.
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(home_page())
 
 
 # A quick "I am alive" check.

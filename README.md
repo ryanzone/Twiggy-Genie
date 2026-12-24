@@ -111,6 +111,22 @@ of `TOKEN`:
 npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
 ```
 
+## Web page (Next.js)
+
+The page lives in `frontend/`. Build it once and FastAPI serves it at <http://localhost:8000>
+(restart the server after the first build). Without a build, a plain fallback page is served.
+
+```powershell
+npm --prefix frontend install
+```
+
+```powershell
+npm --prefix frontend run build
+```
+
+While editing the page, `npm --prefix frontend run dev` serves it at <http://localhost:3000>
+and passes `/api` calls to port 8000.
+
 ## Genie, the chat agent
 
 Open <http://localhost:8000>, start as a guest or log in, and type what you want.
@@ -202,7 +218,7 @@ Do not add an uptime pinger: it would also keep the database awake and use up Ne
 monthly compute hours. To try the same image locally:
 
 ```powershell
-docker build -t twiggy-genie backend
+docker build -f backend/Dockerfile -t twiggy-genie .
 ```
 
 ## Demo logins
@@ -250,3 +266,8 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-23 | Phase 7: eval runner and judge; fixed a judge bug, added dish-name search and an automatic preview after reading transcripts | Wrote all of it | Review pending |
 | 2026-12-23 | Phase 8: Dockerfile, Render blueprint, ARCHITECTURE.md, deploy guide | Wrote all of it | Review pending |
 | 2026-12-25 | Groq and Gemini support, chat memory fix, live order tracking | Wrote all of it | Review pending |
+| 2026-12-25 | Next.js frontend replacing the plain page | Wrote all of it | Review pending |
+| 2026-12-25 | Page redesign: bill-style cart, order route, example prompts | Wrote all of it | Chose the direction |
+| 2026-12-25 | Light/system/dark switch with ink-spread transition | Wrote all of it | Chose both palettes |
+| 2026-12-25 | Flipping menu-card start screen, budget slider, checkout bill book | Wrote all of it | Idea and direction |
+| 2026-12-25 | Menu and bill covers redrawn in three.js | Wrote all of it | Asked for three.js |

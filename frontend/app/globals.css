@@ -1,0 +1,160 @@
+/* Light: saffron, olive, chilli and sand. Spacing is in steps of 4px. */
+:root {
+  color-scheme: light;
+  --bg: #f8f0e8; --card: #fffbf7; --raised: #efdfd0; --picked: #fffbf7; --line: #e6d0bb;
+  --text: #1c150e; --soft: #55483b; --muted: #6e6053;
+  --accent: #f24108; --accent-hover: #ff5a24; --on-accent: #1c150e; --bad: #a82c05;
+  --bubble: #ddbc9c; --track: #ddbc9c; --done: #938f54; --now: #f2a307; --halo: rgba(242, 163, 7, .3);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+/* Dark: black umber, night brown, olive leaf and chocolate. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1a16; --card: #342e24; --raised: #1c1a16; --picked: #4f4d37; --line: #4a4334;
+  --text: #f2e9dc; --soft: #d5cab6; --muted: #ab9f89;
+  --accent: #99321e; --accent-hover: #ad3b24; --on-accent: #f7eee2; --bad: #ff9d85;
+  --bubble: #4f4d37; --track: #4f4d37; --done: #8b875f; --now: #c4492f; --halo: rgba(153, 50, 30, .55);
+}
+/* The ink spread: the two pictures of the page sit still; only the cut-out moves. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-ink="drain"]::view-transition-old(root) { z-index: 2; }
+[data-ink="drain"]::view-transition-new(root) { z-index: 1; }
+[data-ink] * { transition: none !important; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/22px var(--sans), system-ui, sans-serif; color: var(--text); background: var(--bg);
+  font-variant-numeric: tabular-nums; }
+h1, h2, p, ul, ol { margin: 0; }
+h2 { font-size: 13px; font-weight: 500; color: var(--soft); }
+.muted { color: var(--muted); font-size: 13px; line-height: 20px; }
+.error { color: var(--bad); font-size: 13px; line-height: 20px; }
+.error:empty { display: none; }
+
+/* Buttons and inputs. */
+input, select, button { font: inherit; height: 40px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--card); color: var(--text); }
+button { cursor: pointer; font-weight: 500; transition: background-color .15s var(--ease), transform .15s var(--ease); }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); padding: 0 20px; }
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.quiet:hover:not(:disabled) { background: var(--raised); }
+
+/* Top bar. */
+header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 24px;
+  border-bottom: 1px solid var(--line); background: var(--card); }
+.logo { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.logo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.who { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+header button { height: 32px; font-size: 13px; }
+
+/* Light, system, dark. */
+.theme { display: flex; gap: 2px; padding: 2px; background: var(--raised); border-radius: 10px; }
+header .theme button { height: 28px; width: 32px; padding: 0; display: grid; place-items: center; border: 0;
+  background: transparent; color: var(--muted); }
+header .theme button[aria-pressed="true"] { background: var(--picked); color: var(--text); }
+
+/* First screen: a menu card with two sides. */
+.start { min-height: calc(100dvh - 56px); display: grid; place-content: center; justify-content: center; padding: 32px 16px; }
+.menu { width: min(420px, calc(100vw - 32px)); position: relative; }
+.face { background: var(--card); border: 1px solid var(--line); border-radius: 4px 16px 16px 4px; padding: 32px 24px;
+  min-height: 480px; display: flex; flex-direction: column; justify-content: center;
+  box-shadow: 0 16px 40px rgba(0,0,0,.14); }
+/* The three.js canvas covers the window but lets every click through. */
+.cover3d { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+.open-menu { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; background: transparent;
+  border: 0; }
+.open-menu:active { transform: none; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.face form { display: grid; gap: 12px; margin-top: 20px; }
+.face form .primary { margin-top: 8px; height: 44px; }
+.face .error { margin-top: 12px; }
+.back { margin-top: 8px; border: 0; background: transparent; color: var(--muted); font-size: 13px; }
+.budget { grid-template-columns: 1fr auto; align-items: baseline; }
+.budget strong { font: 500 22px/28px var(--mono), monospace; color: var(--text); }
+.budget input { grid-column: 1 / -1; height: 24px; padding: 0; border: 0; background: transparent;
+  accent-color: var(--accent); }
+
+/* The bill book that opens when an order needs a yes. */
+dialog.book { width: min(360px, calc(100vw - 32px)); max-height: none; padding: 0; border: 0; overflow: visible;
+  background: transparent; color: var(--text); }
+dialog.book::backdrop { background: rgba(10, 8, 5, .6); }
+.page { background: var(--card); border: 1px solid var(--line); border-radius: 4px 14px 14px 4px; padding: 20px;
+  display: grid; gap: 12px; box-shadow: 0 24px 48px rgba(0,0,0,.3); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.page .bill { box-shadow: none; }
+.page .said { white-space: pre-wrap; color: var(--soft); font-size: 13px; line-height: 20px; }
+.page .actions { display: flex; gap: 8px; }
+.page .actions .primary { flex: 1; }
+
+label { display: grid; gap: 4px; font-size: 13px; line-height: 20px; color: var(--soft); }
+label input, label select { font-size: 15px; width: 100%; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--raised); border-radius: 12px; }
+.tabs button { flex: 1; height: 32px; border: 0; background: transparent; color: var(--soft); font-size: 13px; }
+.tabs button[aria-pressed="true"] { background: var(--picked); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+/* The bill: how the cart looks, here and in the chat. */
+.bill { background: var(--card); border: 1px solid var(--line); border-radius: 4px 4px 0 0; padding: 16px 16px 12px;
+  font: 13px/20px var(--mono), monospace; box-shadow: 0 8px 24px rgba(0,0,0,.05); position: relative; margin-bottom: 8px; }
+.bill::after { content: ""; position: absolute; left: -1px; right: -1px; top: 100%; height: 8px;
+  background: linear-gradient(-45deg, transparent 5.6px, var(--card) 0) 0 0 / 12px 8px repeat-x,
+    linear-gradient(45deg, transparent 5.6px, var(--card) 0) 0 0 / 12px 8px repeat-x; }
+.bill .shop { font-weight: 500; padding-bottom: 8px; border-bottom: 1px dashed var(--done); }
+.bill ul { list-style: none; padding: 8px 0; border-bottom: 1px dashed var(--done); }
+.bill li, .bill .total { display: flex; justify-content: space-between; gap: 16px; }
+.bill .total { padding-top: 8px; font-weight: 500; }
+.bill .muted, .bill .error { font-size: 12px; }
+
+/* Chat screen: conversation, then route, bill and lookups. */
+main.app { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: calc(100dvh - 56px);
+  max-width: 1280px; margin: 0 auto; }
+.chat { display: flex; flex-direction: column; min-height: 0; padding: 0 24px 24px; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 24px 0; }
+.empty { margin: auto 0; }
+.empty h1 { font-size: 28px; line-height: 34px; font-weight: 500; }
+.prompts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px; }
+.prompts button { font-weight: 400; text-align: left; height: auto; min-height: 40px; padding: 8px 16px; }
+.me, .genie { max-width: min(85%, 560px); padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; }
+.me { align-self: flex-end; background: var(--bubble); border-bottom-right-radius: 4px; }
+.genie { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.notice { align-self: center; color: var(--muted); font-size: 13px; text-align: center; }
+.confirm { display: flex; gap: 8px; margin-bottom: 12px; }
+.send { display: flex; gap: 8px; }
+.send input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 10px; }
+.send button { height: 48px; border-radius: 10px; }
+aside { border-left: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column; gap: 32px; overflow-y: auto; }
+aside section { display: grid; gap: 12px; align-content: start; }
+
+/* The route: where the newest order is. */
+.route { list-style: none; padding: 0; }
+.route li { position: relative; padding: 0 0 12px 24px; color: var(--muted); font-size: 13px; line-height: 16px; }
+.route li:last-child { padding-bottom: 0; }
+.route li::before { content: ""; position: absolute; left: 0; top: 3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--track); z-index: 1; }
+.route li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 13px; bottom: -3px; width: 2px;
+  background: var(--track); }
+.route li[data-state="done"] { color: var(--soft); }
+.route li[data-state="done"]::before { background: var(--done); border-color: var(--done); }
+.route li[data-state="done"]::after { background: var(--done); }
+.route li[data-state="now"] { color: var(--text); font-weight: 500; }
+.route li[data-state="now"]::before { border-color: var(--now); background: var(--now); box-shadow: 0 0 0 3px var(--halo); }
+
+/* What Genie looked up. */
+.trace { list-style: none; padding: 0; font: 12px/20px var(--mono), monospace; color: var(--soft); }
+.trace li { border-top: 1px solid var(--line); padding: 4px 0; }
+.trace summary { cursor: pointer; }
+.trace pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0; font: inherit; color: var(--muted); }
+.trace pre.error { color: var(--bad); }
+
+/* Small screens: one column. */
+@media (max-width: 760px) {
+  header { padding: 0 16px; gap: 12px; }
+  main.app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .chat { height: calc(100dvh - 56px); padding: 0 16px 16px; }
+  aside { border-left: 0; border-top: 1px solid var(--line); padding: 24px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}

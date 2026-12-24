@@ -1,6 +1,8 @@
 # Architecture
 
 One Python process (FastAPI) serves the REST API, the MCP server and the chat page.
+The page is written in Next.js and exported to static files at build time, so no Node
+server runs in production.
 
 ## Components
 

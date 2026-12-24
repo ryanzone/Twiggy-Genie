@@ -1,8 +1,16 @@
+# Only backend/ and frontend/ go into the image.
+*
+!backend
+!frontend
+
 # Secrets and local files never go into the image.
-.env
-.venv
-__pycache__
-.pytest_cache
-*.db
-tests
-evals
+**/.env
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.db
+**/node_modules
+**/.next
+frontend/out
+backend/tests
+backend/evals

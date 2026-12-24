@@ -6,8 +6,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     # Render checks this to see the app is alive.
     healthCheckPath: /health
