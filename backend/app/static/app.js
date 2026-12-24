@@ -43,6 +43,7 @@ async function showApp() {
   $("signout").hidden = false;
   showProfile(profile);
   showCart(await (await api("/api/cart")).json());
+  watchOrders();
 }
 
 // Show diet, allergies, city and budget.
@@ -124,6 +125,33 @@ async function readEvents(response, handle) {
   }
 }
 
+// Live tracking: put each new order status into the chat.
+const STATUS_TEXT = {
+  ACCEPTED: "was accepted by the restaurant", PREPARING: "is being prepared",
+  OUT_FOR_DELIVERY: "is out for delivery", DELIVERED: "has been delivered",
+  CANCELLED: "was cancelled",
+};
+const lastStatus = new Map();
+let watching = false;
+
+async function watchOrders() {
+  if (watching) return;
+  watching = true;
+  try {
+    await readEvents(await api("/api/orders/events"), ({ id, status }) => {
+      if (lastStatus.get(id) === status) return;
+      lastStatus.set(id, status);
+      if (!STATUS_TEXT[status]) return; // "placed" is already said in the chat
+      const messages = $("messages");
+      add(messages, "div", `Order #${id} ${STATUS_TEXT[status]}.`, "notice");
+      messages.scrollTop = messages.scrollHeight;
+    });
+  } catch {
+    // Lost connection: the next message starts watching again.
+  }
+  watching = false;
+}
+
 // Send a message and update the screen.
 async function say(message) {
   const messages = $("messages");
@@ -161,6 +189,7 @@ async function say(message) {
   }
   $("text").disabled = false;
   $("text").focus();
+  watchOrders();
 }
 
 $("send").addEventListener("submit", (event) => {

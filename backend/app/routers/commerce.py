@@ -3,9 +3,11 @@
 The routes only translate HTTP; every rule lives in app/services.
 """
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
 
 from app.deps import CurrentUser, SessionDep
 from app.schemas.commerce import (
@@ -19,7 +21,7 @@ from app.schemas.commerce import (
     RestaurantSummary,
     SearchFilters,
 )
-from app.services import cart, orders, search
+from app.services import cart, orders, search, tracking
 
 # All these web addresses start with /api.
 router = APIRouter(prefix="/api")
@@ -74,6 +76,20 @@ def place_order(data: PlaceOrder, user: CurrentUser, session: SessionDep) -> Ord
 @router.get("/orders")
 def list_orders(user: CurrentUser, session: SessionDep) -> list[OrderOut]:
     return orders.list_orders(session, user)
+
+
+# Live updates. Must come before /orders/{order_id}, or "events" is read as an id.
+@router.get("/orders/events")
+async def order_stream(user: CurrentUser, session: SessionDep) -> StreamingResponse:
+    user_id = user.id
+    session.close()  # do not hold a database connection while the stream is open
+
+    async def stream():
+        async for event in tracking.order_events(user_id):
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # Track one order.

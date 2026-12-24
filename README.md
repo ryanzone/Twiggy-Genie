@@ -58,6 +58,7 @@ Send the token as `Authorization: Bearer <token>`.
 | `POST /api/orders/preview` | bearer | returns a `confirmation_id` valid for 5 minutes |
 | `POST /api/orders` | bearer | place the order; needs that `confirmation_id` |
 | `GET /api/orders`, `GET /api/orders/{id}` | bearer | list and track |
+| `GET /api/orders/events` | bearer | live status changes (SSE); ends when nothing is on the way |
 | `POST /api/orders/{id}/cancel` | bearer | only while `PLACED` or `ACCEPTED` |
 | `POST /api/orders/{id}/advance` | bearer | simulator: move your order one step |
 
@@ -227,6 +228,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 6 | Genie agent and chat UI (streaming, tool trace, cart panel) | Done |
 | 7 | Evals | Script done; 9 of the required 25 intents run |
 | 8 | Deploy and docs | Docs and deploy files done; not deployed yet |
+| G3 | Live order tracking in the chat | Done |
 
 ## Dataset notes
 
@@ -247,3 +249,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-23 | Phase 6: model adapter, ask/act rules, agent with order state machine, chat page, tests | Wrote all of it | Chose OpenRouter and supplied the key; review pending |
 | 2026-12-23 | Phase 7: eval runner and judge; fixed a judge bug, added dish-name search and an automatic preview after reading transcripts | Wrote all of it | Review pending |
 | 2026-12-23 | Phase 8: Dockerfile, Render blueprint, ARCHITECTURE.md, deploy guide | Wrote all of it | Review pending |
+| 2026-12-25 | Groq and Gemini support, chat memory fix, live order tracking | Wrote all of it | Review pending |
