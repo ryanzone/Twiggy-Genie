@@ -82,3 +82,45 @@ def test_stated_diet(current, text, expected):
 ])
 def test_stated_budget(text, cap):
     assert decide.stated_budget(text) == cap
+
+
+# A polite word alone must never place an order.
+@pytest.mark.parametrize("text", ["please", "Please.", ", please"])
+def test_please_alone_is_not_a_yes(text):
+    assert not decide.is_yes(text)
+
+
+# Other polite ways of agreeing still work.
+@pytest.mark.parametrize("text", ["please confirm", "do it please", "confirm please", "sure"])
+def test_polite_yes(text):
+    assert decide.is_yes(text)
+
+
+# More ways people say what they cannot eat.
+@pytest.mark.parametrize("text, expected", [
+    ("I have an allergy to peanuts", ["peanut"]),
+    ("I can't eat peanuts", ["peanut"]),
+    ("I cannot have dairy or gluten", ["dairy", "gluten"]),
+    ("I don't eat dairy", ["dairy"]),
+    ("I am lactose intolerant", ["dairy"]),
+    ("peanuts make me sick", ["peanut"]),
+    ("dairy and soy make me ill", ["dairy", "soy"]),
+    ("no peanuts or dairy please", ["dairy", "peanut"]),
+    ("without egg, soy and gluten", ["egg", "gluten", "soy"]),
+    ("allergic to peanuts but I love prawns", ["peanut"]),
+    ("allergic to peanuts and want prawns", ["peanut"]),
+    ("I can't wait to eat prawns", []),
+    ("I don't have time, egg roll please", []),
+])
+def test_more_ways_of_stating_allergens(text, expected):
+    assert decide.stated_allergens(text) == expected
+
+
+# Commas are part of a price; distances and times are not prices.
+@pytest.mark.parametrize("text, cap", [
+    ("under 1,500", 1500), ("my budget is ₹2,000", 2000), ("within 15 km", None),
+    ("within 45-60 minutes", None), ("within 30 to 40 mins", None),
+    ("under 300, two people", 300),
+])
+def test_budget_numbers(text, cap):
+    assert decide.stated_budget(text) == cap

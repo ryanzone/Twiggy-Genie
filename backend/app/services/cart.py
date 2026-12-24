@@ -41,12 +41,14 @@ def lock_cart(session: Session, user: User) -> Cart:
 
 # The restaurant must be open and in your city.
 def check_can_order_from(user: User, restaurant: Restaurant) -> None:
+    # Error messages reach the AI, so the name is cleaned here too.
+    name = safe_name(restaurant.name, f"restaurant {restaurant.id} name")
     if not restaurant.is_open:
-        raise CommerceError("restaurant_closed", f"{restaurant.name} is closed")
+        raise CommerceError("restaurant_closed", f"{name} is closed")
     if restaurant.city != user.city:
         raise CommerceError(
             "not_deliverable",
-            f"{restaurant.name} is in {restaurant.city}; your address is in {user.city}")
+            f"{name} is in {restaurant.city}; your address is in {user.city}")
 
 
 # Stop unsafe dishes.
