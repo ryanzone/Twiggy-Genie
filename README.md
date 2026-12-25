@@ -283,4 +283,5 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-25 | Flipping menu-card start screen, budget slider, checkout bill book | Wrote all of it | Idea and direction |
 | 2026-12-25 | Menu and bill covers redrawn in three.js | Wrote all of it | Asked for three.js |
 | 2026-12-25 | Logo artwork on the covers, header and tab icon | Wired it in | Provided the artwork (`frontend/assets/`) |
+| 2026-12-25 | Genie artwork in chat, phone layout, page transitions, delivery card, corner bill, Explore cards, sound effects (engine and sounds from [React Bits Sound Lab](https://reactbits.dev/tools/sound-lab), in `frontend/app/components/sounds/`) | Wrote the app code | Drew the genie and gave the feature list |
 | 2026-12-25 | Pages, preferences, languages, voice, portions, MCP page, 3D hardback menu on a table | Wrote all of it | Wrote the feature list |

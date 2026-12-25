@@ -7,7 +7,7 @@ import "./globals.css";
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--sans" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--mono" });
 
-const brand = DynaPuff({ subsets: ["latin"], variable: "--brand" });
+const brand = DynaPuff({ subsets: ["latin"], variable: "--brand", axes: ["wdth"] });
 
 export const metadata = { title: "Twiggy Genie", icons: { icon: logo.src } };
 

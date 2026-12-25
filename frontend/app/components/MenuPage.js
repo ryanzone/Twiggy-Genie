@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import Skeleton from "./Skeleton";
+import { sound } from "./sounds";
 import { useData } from "./useData";
 
 const MOST_PORTIONS = 4;
@@ -21,6 +22,7 @@ export default function MenuPage({ restaurantId, budget, onExplore, onCart }) {
       await api("/api/cart/items", { method: "POST",
         body: JSON.stringify({ dish_id: dish.id, quantity, mode: "set", replace_cart: replace }) });
       setNote(`${quantity} × ${dish.name} is in your cart`);
+      sound("add");
     } catch (failure) {
       if (failure.code === "other_restaurant") setClash({ dish, quantity });
       else setNote(failure.message);

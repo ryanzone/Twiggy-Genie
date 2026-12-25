@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { api } from "../api";
 import BillBook from "./BillBook";
+import BillDock from "./BillDock";
 import Skeleton from "./Skeleton";
+import { sound } from "./sounds";
 import { useData } from "./useData";
 
 export default function CartPage({ onPlaced, onExplore }) {
@@ -19,6 +21,7 @@ export default function CartPage({ onPlaced, onExplore }) {
       await work();
     } catch (failure) {
       setNote(failure.message);
+      sound("no");
     }
     setBusy("");
   }
@@ -34,6 +37,7 @@ export default function CartPage({ onPlaced, onExplore }) {
   });
   const checkout = () => run("Preparing your bill", async () => {
     setAgreed(false);
+    sound("bill");
     setPreview(await (await api("/api/orders/preview", { method: "POST" })).json());
   });
 
@@ -45,6 +49,7 @@ export default function CartPage({ onPlaced, onExplore }) {
     run("Sending your order to the restaurant", async () => {
       await api("/api/orders", { method: "POST",
         body: JSON.stringify({ confirmation_id: confirmation, confirm_large_order: large }) });
+      sound("placed");
       onPlaced();
     });
   }
@@ -83,10 +88,11 @@ export default function CartPage({ onPlaced, onExplore }) {
           {cart.warnings.map((warning) => <p key={warning} className="error">{warning}</p>)}
           <div className="buy">
             <button type="button" className="quiet" disabled={!!busy} onClick={empty}>Empty cart</button>
-            <button type="button" className="primary" disabled={!!busy} onClick={checkout}>Check out</button>
           </div>
         </>
       )}
+      {/* The quote is asked for only when the bill is opened, so it cannot go stale in the corner. */}
+      {!preview && cart?.items.length > 0 && <BillDock total={cart.total} disabled={!!busy} onOpen={checkout} />}
       {preview && (
         <BillBook cart={preview.cart} onYes={yes} onNo={() => setPreview(null)} onClose={() => setPreview(null)}
                   said={`Delivering to ${preview.address}.` + (agreed

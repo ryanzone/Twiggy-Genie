@@ -35,21 +35,15 @@ export default function Orders() {
       {loading && <Skeleton rows={6} label="Loading your orders" />}
       {(error || note) && <p className="error">{error || note}</p>}
       {orders && !orders.length && <p className="muted">No orders yet</p>}
-      <ul className="rows">
+      <ul className="deliveries">
         {orders?.map((order) => (
-          <li key={order.id} className="order">
-            <div>
-              <strong>Order #{order.id} · ₹{order.total}</strong>
-              <span className="muted">{order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</span>
-              {ON_THE_WAY.includes(order.status) && (
-                <span className="coming">Your order is coming, about {order.eta_minutes} min from ordering</span>
-              )}
-              {order.status === "DELIVERED" && <span className="muted">Delivered</span>}
+          <li key={order.id}>
+            <OrderRoute order={order}>
+              <p className="muted">{order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
               {["PLACED", "ACCEPTED"].includes(order.status) && (
                 <button type="button" className="quiet" onClick={() => cancel(order.id)}>Cancel order</button>
               )}
-            </div>
-            <OrderRoute order={order} />
+            </OrderRoute>
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 // Live tracking: put each new order status into the chat.
 import { useCallback, useRef } from "react";
 import { api, readEvents } from "../api";
+import { sound } from "./sounds";
 
 const STATUS_TEXT = {
   ACCEPTED: "was accepted by the restaurant", PREPARING: "is being prepared",
@@ -17,7 +18,10 @@ export function useOrderTracking(announce, onOrder) {
     watching.current = true;
     try {
       await readEvents(await api("/api/orders/events"), ({ id, status }) => {
-        if (lastStatus.current.get(id) === status) return;
+        const before = lastStatus.current.get(id);
+        if (before === status) return;
+        // Only a change seen live makes a noise, not the first look at old orders.
+        if (before) sound(status === "DELIVERED" ? "delivered" : status === "CANCELLED" ? "no" : "moved");
         lastStatus.current.set(id, status);
         onOrder({ id, status });
         // "placed" is already said in the chat

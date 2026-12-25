@@ -52,6 +52,7 @@ export default function Cover3D({ page, open, paint, onReady }) {
 
     let progress = 0; // 0 shut, 1 open
     let frame = 0;
+    let loaded = false; // fonts and artwork are ready
     const tilt = { x: 0, y: 0 }; // follows the pointer
 
     function draw() {
@@ -93,7 +94,7 @@ export default function Cover3D({ page, open, paint, onReady }) {
 
     // Paint the front of the cover, and colour the other parts for this theme.
     function repaint() {
-      if (!page.current) return;
+      if (!loaded || !page.current) return; // the artwork may still be on its way
       const { width, height } = page.current.getBoundingClientRect();
       drawing.width = width * devicePixelRatio;
       drawing.height = height * devicePixelRatio;
@@ -134,6 +135,7 @@ export default function Cover3D({ page, open, paint, onReady }) {
     let alive = true;
     Promise.all([document.fonts.ready, paint.load?.()]).then(() => {
       if (!alive || !page.current) return;
+      loaded = true;
       refresh();
       sizes.observe(page.current);
       themes.observe(document.documentElement, { attributeFilter: ["data-theme"] });

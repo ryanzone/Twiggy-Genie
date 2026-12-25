@@ -3,9 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import genie from "../../assets/genie.svg";
 import { api, readEvents } from "../api";
 import BillBook from "./BillBook";
+import BillDock from "./BillDock";
 import Cart from "./Cart";
 import { LANGUAGES, voiceOf } from "./languages";
 import Skeleton from "./Skeleton";
+import { sound } from "./sounds";
 import { speak, useDictation } from "./voice";
 import OrderRoute from "./OrderRoute";
 import ToolTrace from "./ToolTrace";
@@ -47,6 +49,7 @@ export default function Chat({ hidden, onProfileChange }) {
   const [confirm, setConfirm] = useState(false); // show the Yes and No buttons
   const [book, setBook] = useState(false); // the bill book is open
   const [order, setOrder] = useState(null); // the newest order being followed
+  const [details, setDetails] = useState(false); // phones: show cart and tool calls
   const nextKey = useRef(0);
   const list = useRef(null);
 
@@ -87,6 +90,7 @@ export default function Chat({ hidden, onProfileChange }) {
     setMessages((all) => [...all, mine, reply]);
     setConfirm(false);
     setBook(false);
+    sound("send");
     setBusy(true);
     setDoing("Thinking");
     const show = (body) => setMessages((all) =>
@@ -108,6 +112,8 @@ export default function Chat({ hidden, onProfileChange }) {
           setCalls((all) => [...all, call]);
         } else if (event.type === "tool_result") {
           // The result belongs to the newest call.
+          if (event.ok && event.name === "place_order") sound("placed");
+          if (event.ok && event.name === "add_to_cart") sound("add");
           setCalls((all) => [...all.slice(0, -1),
             { ...all[all.length - 1], ok: event.ok, result: event.result }]);
         } else if (event.type === "cart") {
@@ -121,10 +127,11 @@ export default function Chat({ hidden, onProfileChange }) {
           });
         } else if (event.type === "reply") {
           show(event.text);
+          sound("reply");
           if (aloud) speak(event.text, voiceOf(language));
         } else if (event.type === "done") {
           setConfirm(event.awaiting_confirmation);
-          setBook(event.awaiting_confirmation);
+          if (event.awaiting_confirmation) sound("bill"); // it waits in the corner
         }
       });
       await onProfileChange();
@@ -169,14 +176,9 @@ export default function Chat({ hidden, onProfileChange }) {
             )
             : <div key={m.key} className={m.who}>{m.text}</div>))}
         </div>
-        {confirm && (
-          <div className="confirm">
-            <button type="button" className="primary" onClick={() => say("yes")}>Yes, place it</button>
-            <button type="button" className="quiet" onClick={() => say("no")}>No</button>
-            <button type="button" className="quiet" onClick={() => setBook(true)}>See the bill</button>
-          </div>
-        )}
         <div className="voice">
+          <button type="button" className="quiet only-phone" aria-pressed={details}
+                  onClick={() => setDetails(!details)}>Details</button>
           <select aria-label="Reply language" value={language}
                   onChange={(e) => { setLanguage(e.target.value); localStorage.setItem("language", e.target.value); }}>
             {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
@@ -197,13 +199,8 @@ export default function Chat({ hidden, onProfileChange }) {
           <button className="primary" disabled={busy}>Send</button>
         </form>
       </section>
-      <aside>
-        {order && (
-          <section>
-            <h2>Order #{order.id}</h2>
-            <OrderRoute order={order} />
-          </section>
-        )}
+      <aside data-open={details}>
+        {order && <OrderRoute order={order} />}
         <section>
           <h2>Cart</h2>
           <Cart cart={cart} />
@@ -213,6 +210,9 @@ export default function Chat({ hidden, onProfileChange }) {
           <ToolTrace calls={calls} />
         </section>
       </aside>
+      {confirm && !book && cart?.items?.length > 0 && (
+        <BillDock total={cart.total} disabled={busy} onOpen={() => setBook(true)} />
+      )}
       {book && (
         <BillBook cart={cart} said={messages.findLast((m) => m.who === "genie")?.text}
                   onYes={() => say("yes")} onNo={() => say("no")} onClose={() => setBook(false)} />
