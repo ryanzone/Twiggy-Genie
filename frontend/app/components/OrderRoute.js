@@ -30,6 +30,11 @@ export default function OrderRoute({ order, children }) {
       {!done && order.eta_minutes && <p className="eta">About {order.eta_minutes} min from ordering</p>}
       <div className="road" style={{ "--share": share }} aria-hidden="true">
         <span className="travelled" />
+        {/* One dot for each stop: green once reached, pulsing where the order is now. */}
+        {STOPS.map(([status], index) => (
+          <span key={status} className="stop" style={{ left: `${(index / (STOPS.length - 1)) * 100}%` }}
+                data-state={index < at || done ? "done" : index === at ? "now" : "next"} />
+        ))}
         <span className="rider">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8"
                strokeLinecap="round" strokeLinejoin="round">

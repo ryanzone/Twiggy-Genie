@@ -52,6 +52,36 @@ _FILLER = set("""a an the some any me i im i'm am is it to for of please can cou
     eating meal hungry surprise whatever now today""".split())
 
 
+# Asking for ideas, in English or an Indian language, typed or spoken.
+_SUGGEST = re.compile(
+    r"\b(?:suggest\w*|sujh?est\w*|recommend\w*|options|ideas|surprise me|sujh?ao|sujhav)\b|"
+    r"\bwhat (?:should|can|shall|do) (?:i|we) (?:eat|order|have|get|try)\b|"
+    r"सुझा|பரிந்துரை|ಸಲಹೆ|సూచన")
+
+
+# "Suggest something" wants choices, not an order.
+def wants_suggestions(text: str) -> bool:
+    return _SUGGEST.search(text.lower()) is not None
+
+
+# Words of a clear command, or one that points at something already chosen.
+_COMMAND = re.compile(
+    r"\b(?:i'll have|i will have|i'll take|i will take|get me|book|buy|"
+    r"order|add|make|swap|place|remove|cancel|track|change|cart|same|that|this|it|one|"
+    r"first|second|third|preview|choose|pick|two|three|four|five|six|ten)\b")
+
+
+# "I want egg food" should offer a choice; "order two dosas" should just do it.
+def wants_choices(text: str) -> bool:
+    return wants_suggestions(text) or _COMMAND.search(text.lower().replace("\u2019", "'")) is None
+
+
+# "Order my usual": repeat a past order.
+def wants_usual(text: str) -> bool:
+    return re.search(r"\b(?:my usual|the usual|reorder|order again|same as last time)\b",
+                     text.lower()) is not None
+
+
 # Too unclear to act on?
 def is_vague(text: str) -> bool:
     words = _plain(text).replace(",", " ").split()

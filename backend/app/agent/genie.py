@@ -29,6 +29,21 @@ HISTORY_LIMIT = 30  # messages kept between turns
 CART_TOOLS = {"add_to_cart", "view_cart"}
 # The AI is never allowed to place orders.
 HIDDEN_FROM_MODEL = {"place_order"}
+# While the user is still choosing, nothing may be put in the cart.
+HIDDEN_WHEN_CHOOSING = HIDDEN_FROM_MODEL | {"add_to_cart", "preview_order"}
+MOST_PORTIONS = 4
+
+CHOICE_NOTE = """The user is choosing food, not ordering yet. Look up real dishes with
+search_restaurants and get_menu (any dish, cuisine or meal they asked for), then call
+show_choices once with the ids of exactly three different dishes that fit their diet,
+allergies and budget. Give fewer only if fewer exist. The app shows them as buttons."""
+
+# A tool the app answers itself: it turns dish ids into buttons.
+SHOW_CHOICES = {"type": "function", "function": {
+    "name": "show_choices",
+    "description": "Show up to three dishes as buttons the user can tap. Use ids from get_menu.",
+    "parameters": {"type": "object", "required": ["dish_ids"], "properties": {
+        "dish_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 3}}}}}
 
 # Instructions given to the AI.
 SYSTEM_PROMPT = """You are Genie, the food-ordering assistant of Twiggy. Prices are in rupees.
@@ -80,6 +95,10 @@ class Turn:
         self.emit = emit
         self.stats = {"model_calls": 0, "tool_calls": 0, "prompt_tokens": 0,
                       "completion_tokens": 0, "model": None}
+        self.hidden = HIDDEN_FROM_MODEL  # tools the model may not use this turn
+        self.seen: dict[str, tuple[dict, dict]] = {}  # dish id -> its menu and itself
+        self.choices: list[dict] = []
+        self.budget: int | None = None
 
     # Use a tool and show it on screen.
     async def call(self, name: str, arguments: dict) -> tuple[bool, dict | str]:
@@ -93,6 +112,8 @@ class Turn:
             visible = {k: v for k, v in data.items() if k != "confirmation_id"}
         self.emit({"type": "tool_result", "name": name, "ok": ok,
                    "result": compact(visible)[:600]})
+        if ok and name == "get_menu":
+            self.seen.update({dish["id"]: (data, dish) for dish in data["dishes"]})
         if ok and name == "add_to_cart":
             self.emit({"type": "cart", "cart": data})
         return ok, data
@@ -124,11 +145,62 @@ class Turn:
         nothing_chosen = not cart["items"] and not conversation.history
         if nothing_chosen and decide.needs_earlier_dish(text):
             return await self.localise("Your cart is empty. Which dish do you mean?")
-        if nothing_chosen and decide.is_vague(text) and not conversation.asked:
+        if (nothing_chosen and decide.is_vague(text) and not conversation.asked
+                and not decide.wants_suggestions(text)):
             return await self.localise(
                 "Happy to help. What are you in the mood for: a cuisine or dish, "
                 "and any price or time limit?")
+        self.budget = cart.get("budget")
         return await self.think(text, cart)
+
+    # A tapped button: add it and show the bill, without asking the model.
+    async def choose(self, dish_id: str, quantity: int, replace: bool = False) -> str:
+        self.conversation.pending = None
+        ok, data = await self.call("add_to_cart", {
+            "dish_id": dish_id, "quantity": quantity, "mode": "set", "replace_cart": replace})
+        if not ok and "replace_cart" in str(data):  # the cart holds another restaurant's food
+            self.emit({"type": "replace_cart",
+                       "body": {"choice": {"dish_id": dish_id, "quantity": quantity, "replace": True}}})
+            return await self.localise(
+                "Your cart has food from another restaurant. Empty it and add this instead?")
+        if not ok:
+            return await self.localise(f"I could not add that: {data}.")
+        ok, preview = await self.call("preview_order", {})
+        if not ok:
+            return await self.localise(f"I could not prepare the bill: {preview}.")
+        new = [{"role": "user", "content": f"I picked {quantity} of dish {dish_id}."}]
+        answer = self.await_yes(new, preview)
+        return await self.localise(answer)
+
+    # The cart already holds the past order: show its bill and wait for a yes.
+    async def show_bill(self, said: str, problem: str = "") -> str:
+        self.conversation.pending = None
+        if problem:
+            return await self.localise(problem)
+        ok, preview = await self.call("preview_order", {})
+        if not ok:
+            return await self.localise(f"I could not prepare the bill: {preview}.")
+        self.emit({"type": "cart", "cart": preview["cart"]})
+        return await self.localise(self.await_yes([{"role": "user", "content": said}], preview))
+
+    # Turn the model's dish ids into buttons, using only dishes it really looked up.
+    def offer(self, arguments: str) -> tuple[bool, str]:
+        try:
+            ids = json.loads(arguments)["dish_ids"]
+            found = [self.seen[i] for i in dict.fromkeys(ids) if i in self.seen]
+        except (ValueError, KeyError, TypeError):
+            return False, "send dish_ids, a list of ids from get_menu"
+        limit = self.conversation.spending_cap or self.budget
+        self.choices = [{
+            "dish_id": dish["id"], "name": dish["name"], "restaurant": menu["name"],
+            "price": dish["price"], "eta_minutes": dish["eta_minutes"],
+            "max_quantity": max(1, min(limit // dish["price"], MOST_PORTIONS)) if limit
+                            else MOST_PORTIONS,
+            "over_budget": bool(limit and dish["price"] > limit),
+        } for menu, dish in found if not dish.get("blocked_reason")][:3]
+        if not self.choices:
+            return False, "none of those can be ordered; look up other dishes"
+        return True, "shown"
 
     # Put a message the code wrote into the user's language.
     async def localise(self, answer: str) -> str:
@@ -174,15 +246,27 @@ class Turn:
             notes.append(reply_note(conversation.language))
         if conversation.asked:
             notes.append("You just asked a question. Do not ask another; act on the answer.")
+        choosing = decide.wants_choices(text)
+        if choosing:
+            notes.append(CHOICE_NOTE)
+            self.hidden = HIDDEN_WHEN_CHOOSING
         system = {"role": "system", "content": "\n".join(notes)}
         new = [{"role": "user", "content": text}]
-        definitions = await self.tools.definitions(exclude=HIDDEN_FROM_MODEL)
+        definitions = await self.tools.definitions(exclude=self.hidden)
+        if choosing:
+            definitions.append(SHOW_CHOICES)
         cart_changed = False
+        reminded = False
 
         # Repeat until the AI has an answer.
         for _ in range(MAX_MODEL_CALLS):
             reply = await self.ask_model([system, *conversation.history, *new], definitions)
             if not reply.tool_calls:
+                if choosing and self.seen and not reminded:
+                    reminded = True
+                    new.append({"role": "assistant", "content": reply.text or ""})
+                    new.append({"role": "user", "content": "Call show_choices with those dish ids."})
+                    continue
                 # The model changed the cart but forgot the preview: code shows it.
                 if cart_changed:
                     ok, preview = await self.call("preview_order", {})
@@ -197,7 +281,10 @@ class Turn:
             preview = None
             # Run each tool the AI asked for.
             for call in reply.tool_calls:
-                ok, data = await self.run_model_call(call.name, call.arguments)
+                if call.name == "show_choices" and choosing:
+                    ok, data = self.offer(call.arguments)
+                else:
+                    ok, data = await self.run_model_call(call.name, call.arguments)
                 if ok and call.name == "add_to_cart":
                     preview, cart_changed = None, bool(data["items"])
                 if ok and call.name == "preview_order":
@@ -208,8 +295,21 @@ class Turn:
                             "content": compact(data if ok else {"error": data})})
             if preview:
                 return await self.localise(self.await_yes(new, preview))
+            if self.choices:
+                self.emit({"type": "options", "options": self.choices})
+                # The model needs the ids later, if the user answers in words.
+                listed = "; ".join(f"{n}) {c['name']} at {c['restaurant']}, dish {c['dish_id']}"
+                                   for n, c in enumerate(self.choices, 1))
+                new.append({"role": "assistant", "content": f"I offered: {listed}."})
+                self.conversation.history.extend(new)
+                return await self.localise("Tap the one you want and how many.")
 
         answer = "I could not finish that. Could you tell me more exactly what you want?"
+        if choosing:  # it searched and searched: usually nothing fits
+            limit = conversation.spending_cap or self.budget
+            within = f" under ₹{limit:,}" if limit else ""
+            answer = (f"I could not find a match{within} for your diet and allergies. "
+                      "Try another dish, or change your budget in Preferences.")
         self.remember(new, answer)
         return await self.localise(answer)
 
@@ -238,9 +338,11 @@ class Turn:
 
     # Check the AI's request, then run it.
     async def run_model_call(self, name: str, arguments: str) -> tuple[bool, dict | str]:
-        if name in HIDDEN_FROM_MODEL:
+        if name in self.hidden:
             self.emit({"type": "tool_call", "name": name, "arguments": {}})
-            refusal = "only the app can place orders, after the user says yes"
+            refusal = ("only the app can place orders, after the user says yes"
+                       if name == "place_order" else
+                       "not now: call show_choices and let the user pick one")
             self.emit({"type": "tool_result", "name": name, "ok": False, "result": refusal})
             return False, refusal
         try:

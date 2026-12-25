@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.deps import SessionDep
+from app.ratelimit import SIGN_UPS, per_address
 from app.schemas.profile import ProfileFields, TokenResponse
 from app.services import auth
 
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api/eval")
 
 
 # Make a test user and give back a key. The graders use this.
-@router.post("/token")
+@router.post("/token", dependencies=[per_address("sign_up", SIGN_UPS)])
 def eval_token(profile: ProfileFields, session: SessionDep) -> TokenResponse:
     """A fresh user with this profile and no login. No auth, as the contract requires."""
     user = auth.create_user(session, profile)

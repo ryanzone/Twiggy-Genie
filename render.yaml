@@ -20,3 +20,5 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GROQ_WHISPER_API_KEY
+        sync: false

@@ -5,14 +5,14 @@ import breeze from "./sounds/breeze";
 import chime from "./sounds/chime";
 import crest from "./sounds/crest";
 import dispatch from "./sounds/dispatch";
-import glide from "./sounds/glide";
+import leaf from "./sounds/leaf";
 import pebble from "./sounds/pebble";
 import { playSound, setSoundMuted } from "./sounds/react-bits-sound";
 import ripple from "./sounds/ripple";
 import shrug from "./sounds/shrug";
 
 const SOUNDS = {
-  tap: pebble, page: glide, add: bead, bill: breeze, placed: bloom,
+  tap: pebble, page: leaf, add: bead, bill: breeze, placed: bloom,
   moved: chime, delivered: crest, no: shrug, send: dispatch, reply: ripple,
 };
 

@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException
 
 from app.deps import CurrentUser, SessionDep
+from app.ratelimit import LOGINS, SIGN_UPS, per_address
 from app.schemas.profile import (
     LoginRequest,
     ProfileResponse,
@@ -17,7 +18,8 @@ router = APIRouter(prefix="/api")
 
 
 # Create an account.
-@router.post("/auth/signup", status_code=201)
+@router.post("/auth/signup", status_code=201,
+             dependencies=[per_address("sign_up", SIGN_UPS)])
 def signup(data: SignupRequest, session: SessionDep) -> TokenResponse:
     try:
         return TokenResponse(token=auth.signup(session, data))
@@ -26,7 +28,7 @@ def signup(data: SignupRequest, session: SessionDep) -> TokenResponse:
 
 
 # Log in.
-@router.post("/auth/login")
+@router.post("/auth/login", dependencies=[per_address("login", LOGINS)])
 def login(data: LoginRequest, session: SessionDep) -> TokenResponse:
     token = auth.login(session, data.email, data.password)
     if token is None:

@@ -41,7 +41,7 @@ export default function Explore({ city, onPick }) {
             <li key={place.id} style={{ "--i": Math.min(index, 11) }}>
               <button type="button" className={place.is_open ? "place" : "place closed"}
                       onClick={() => onPick(place.id)}>
-                <span className="banner-art" style={{ background: colour }}>
+                <span className="banner-art" style={{ "--tone": colour }}>
                   <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor"
                        strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={drawing} />

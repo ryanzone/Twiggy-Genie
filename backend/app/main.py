@@ -11,7 +11,8 @@ from starlette.routing import Route
 from app import config
 from app.agent.llm import LLM
 from app.mcp_server import McpEndpoint, build_server
-from app.routers import auth, chat, commerce, eval_token
+from app.ratelimit import RateLimiter
+from app.routers import auth, chat, commerce, eval_token, speech
 from app.services.errors import CommerceError
 from app.services.simulator import run_simulator
 
@@ -26,6 +27,7 @@ async def lifespan(app: FastAPI):
     app.state.llm = (LLM(config.LLM_API_KEY, config.LLM_BASE_URL, config.LLM_MODELS,
                          config.LLM_TEMPERATURE) if config.LLM_API_KEY else None)
     app.state.conversations = {}
+    app.state.limiter = RateLimiter()
     app.state.mcp = build_server()
     async with app.state.mcp.session_manager.run():
         yield
@@ -40,6 +42,7 @@ app.include_router(auth.router)
 app.include_router(eval_token.router)
 app.include_router(commerce.router)
 app.include_router(chat.router)
+app.include_router(speech.router)
 # A plain route, not a mounted sub-app, so the URL is exactly /mcp with no redirect.
 # Connect the MCP door.
 app.router.routes.append(Route("/mcp", endpoint=McpEndpoint()))

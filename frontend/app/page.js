@@ -8,9 +8,12 @@ import CartPage from "./components/CartPage";
 import Chat from "./components/Chat";
 import Connect from "./components/Connect";
 import Explore from "./components/Explore";
+import { Sliders } from "./components/Icons";
 import MenuPage from "./components/MenuPage";
+import Nav from "./components/Nav";
 import Orders from "./components/Orders";
 import Preferences from "./components/Preferences";
+import { remember } from "./components/remember";
 import { sound } from "./components/sounds";
 import SoundSwitch from "./components/SoundSwitch";
 import StartScreen from "./components/StartScreen";
@@ -32,10 +35,11 @@ export default function Home() {
     setPage(next);
   }, []);
 
-  const loadProfile = useCallback(
-    async () => setProfile(await (await api("/api/profile")).json()),
-    [],
-  );
+  const loadProfile = useCallback(async () => {
+    const next = await (await api("/api/profile")).json();
+    remember(next); // so the sign-in form starts with the same choices
+    setProfile(next);
+  }, []);
 
   // Already logged in? Go straight to chat.
   useEffect(() => {
@@ -59,20 +63,19 @@ export default function Home() {
           <img className="for-dark" src={darkLogo.src} alt="" width="36" height="36" />
           Twiggy Genie
         </span>
-        <nav aria-label="Pages">
-          {PAGES.map(([key, label]) => (
-            <button key={key} type="button" aria-current={page === key ? "page" : undefined}
-                    onClick={() => go(key)}>{label}</button>
-          ))}
-        </nav>
-        <button type="button" className="quiet who" title={describe(profile)}
-                onClick={() => { sound("tap"); setEditing(true); }}>Preferences</button>
+        <Nav pages={PAGES} page={page} onPick={go} />
+        {/* The chat page has its own button next to the text box. */}
+        {page !== "genie" && (
+          <button type="button" className="quiet icon" aria-label="Preferences" title="Preferences"
+                  onClick={() => { sound("tap"); setEditing(true); }}><Sliders /></button>
+        )}
         <SoundSwitch />
         <ThemeSwitch />
         <button type="button" className="quiet out" onClick={signOut}>Sign out</button>
       </header>
       {/* The chat stays on the page when hidden, so the conversation is not lost. */}
-      <Chat hidden={page !== "genie"} onProfileChange={loadProfile} />
+      <Chat hidden={page !== "genie"} profile={profile} onProfileChange={loadProfile}
+            onPreferences={() => { sound("tap"); setEditing(true); }} />
       {page === "explore" && (
         <Explore city={profile.city} onPick={(id) => { setRestaurant(id); go("menu"); }} />
       )}
@@ -80,16 +83,10 @@ export default function Home() {
         <MenuPage restaurantId={restaurant} budget={profile.budget}
                   onExplore={() => go("explore")} onCart={() => go("cart")} />
       )}
-      {page === "orders" && <Orders />}
+      {page === "orders" && <Orders onReordered={() => go("cart")} />}
       {page === "cart" && <CartPage onPlaced={() => go("orders")} onExplore={() => go("explore")} />}
       {page === "connect" && <Connect />}
       {editing && <Preferences profile={profile} onSaved={loadProfile} onClose={() => setEditing(false)} />}
     </div>
   );
-}
-
-// Diet, allergies, city and budget in one line.
-function describe(p) {
-  const allergies = p.allergens.length ? `no ${p.allergens.join(", ")}` : "no allergies";
-  return `${p.diet} · ${allergies} · ${p.city}` + (p.budget ? ` · ₹${p.budget}` : "");
 }

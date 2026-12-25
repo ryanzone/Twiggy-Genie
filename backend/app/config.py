@@ -71,3 +71,6 @@ def llm_settings(env) -> tuple[str, str, list[str]]:
 LLM_API_KEY, LLM_BASE_URL, LLM_MODELS = llm_settings(os.environ)
 # 0 means the AI gives steady answers, not random ones.
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE") or 0)
+
+# Speech to text on the mic button. Empty means the browser does it instead.
+WHISPER_API_KEY = os.getenv("GROQ_WHISPER_API_KEY") or ""

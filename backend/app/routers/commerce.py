@@ -99,6 +99,11 @@ def track_order(order_id: int, user: CurrentUser, session: SessionDep) -> OrderO
 
 
 # Cancel.
+@router.post("/orders/{order_id}/reorder")
+def reorder(order_id: int, user: CurrentUser, session: SessionDep, replace: bool = False) -> CartView:
+    return orders.reorder(session, user, order_id, replace)
+
+
 @router.post("/orders/{order_id}/cancel")
 def cancel_order(order_id: int, user: CurrentUser, session: SessionDep) -> OrderOut:
     return orders.cancel_order(session, user, order_id)

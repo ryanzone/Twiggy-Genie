@@ -319,3 +319,20 @@ def test_cart_from_the_old_city_cannot_be_ordered(client, auth):
     assert cart["eta_minutes"] is None
     assert any("cannot deliver to Mumbai" in warning for warning in cart["warnings"])
     assert client.post("/api/orders/preview", headers=auth).json()["code"] == "not_deliverable"
+
+
+def test_reorder_refills_the_cart_but_places_nothing(client, auth):
+    client.post("/api/cart/items", headers=auth, json={"dish_id": "D1", "quantity": 2})
+    preview = client.post("/api/orders/preview", headers=auth).json()
+    order = client.post("/api/orders", headers=auth,
+                        json={"confirmation_id": preview["confirmation_id"]}).json()
+
+    cart = client.post(f"/api/orders/{order['id']}/reorder", headers=auth).json()
+
+    assert cart["total"] == 400 and len(client.get("/api/orders", headers=auth).json()) == 1
+    # A second time the cart is not empty, so it asks instead of overwriting.
+    again = client.post(f"/api/orders/{order['id']}/reorder", headers=auth).json()
+    assert again["code"] == "cart_not_empty"
+    # Somebody else's order cannot be copied.
+    assert client.post(f"/api/orders/{order['id']}/reorder",
+                       headers=new_user(client)).status_code == 404

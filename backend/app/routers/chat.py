@@ -13,14 +13,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agent import decide
-from app.agent.genie import Conversation, Turn
+from app.agent.genie import MOST_PORTIONS, Conversation, Turn
 from app.agent.llm import LLMError
 from app.agent.tools import connect
 from app.deps import CurrentUser, SessionDep
 from app.languages import LANGUAGES
 from app.models import User
+from app.ratelimit import CHATS
 from app.schemas.profile import ProfileUpdate
+from app.services import orders
 from app.services.auth import update_profile
+from app.services.errors import CommerceError
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat")
@@ -29,10 +32,19 @@ router = APIRouter(prefix="/api/chat")
 MAX_CONVERSATIONS = 500  # kept in memory; a restart forgets them
 
 
+# A dish tapped on a button.
+class Choice(BaseModel):
+    dish_id: str = Field(min_length=1, max_length=10)
+    quantity: int = Field(ge=1, le=MOST_PORTIONS)
+    replace: bool = False  # the user agreed to empty the cart
+
+
 # What the user sends.
 class ChatMessage(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     language: str = Field("en", pattern=f"^({'|'.join(LANGUAGES)})$")
+    choice: Choice | None = None
+    replace_cart: bool = False  # agreed: swap the cart for "my usual"
 
 
 # Save "no peanuts" to the profile first.
@@ -52,6 +64,20 @@ def save_stated_restrictions(session: Session, user: User, text: str) -> list[st
     return notices
 
 
+# "Order my usual": fill the cart from a past order. Returns what stopped it, if anything.
+def fill_usual(session: Session, user: User, replace: bool) -> tuple[str, bool]:
+    order_id = orders.usual_order(session, user)
+    if order_id is None:
+        return "You have no past orders yet, so I do not know your usual.", False
+    try:
+        orders.reorder(session, user, order_id, replace)
+    except CommerceError as error:
+        if error.code == "cart_not_empty":
+            return "Your cart has other dishes. Replace them with your usual?", True
+        return f"I cannot repeat your usual: {error.message}.", False
+    return "", False
+
+
 # The chat address.
 @router.post("")
 async def chat(data: ChatMessage, request: Request, user: CurrentUser,
@@ -59,12 +85,17 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
     app = request.app
     if app.state.llm is None:
         raise HTTPException(503, "the chat assistant has no model key configured")
+    app.state.limiter.check(("chat", user.id), CHATS)
     notices = save_stated_restrictions(session, user, data.message)
     token = request.headers["authorization"].split(" ", 1)[1]
     conversations: dict[int, Conversation] = app.state.conversations
     conversation = conversations.setdefault(user.id, Conversation())
     while len(conversations) > MAX_CONVERSATIONS:
         del conversations[next(iter(conversations))]  # the oldest
+
+    usual = None
+    if data.choice is None and decide.wants_usual(data.message):
+        usual = fill_usual(session, user, data.replace_cart)
 
     # The turn runs as its own task and puts events on a queue; the response reads
     # them. The MCP client must be opened and closed within one task.
@@ -79,7 +110,16 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
                 conversation.language = data.language
                 turn = Turn(conversation, tools, app.state.llm, emit)
                 try:
-                    answer = await turn.run(data.message)
+                    if usual:
+                        problem, ask_to_replace = usual
+                        if ask_to_replace:
+                            emit({"type": "replace_cart", "body": {"replace_cart": True}})
+                        answer = await turn.show_bill(data.message, problem)
+                    elif data.choice:
+                        answer = await turn.choose(data.choice.dish_id, data.choice.quantity,
+                                               data.choice.replace)
+                    else:
+                        answer = await turn.run(data.message)
                 except LLMError as error:
                     answer = str(error)
                 conversation.asked = answer.rstrip().endswith("?")

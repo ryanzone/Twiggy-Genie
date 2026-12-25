@@ -261,7 +261,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
   Messages written by code are translated by the model and the English stays underneath.
   Yes, no and common allergy phrases in these languages are checked in code; the lists are not complete and no native speaker has reviewed them.
   Page labels stay in English.
-- Voice uses the browser's speech features (no extra service or key). Dictation only fills the text box. Chrome sends the audio to Google to recognise it.
+- Read-aloud uses the browser's voices. The mic button records up to 30 seconds and sends it to Groq Whisper (`POST /api/transcribe`); without a key, or if that fails, the browser's own recognition is used (Chrome sends audio to Google). Dictation only fills the text box.
 - MCP: Streamable HTTP at `/mcp` with `Authorization: Bearer <token>`; the MCP page shows the link.
 
 ## AI usage log
@@ -284,4 +284,18 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-25 | Menu and bill covers redrawn in three.js | Wrote all of it | Asked for three.js |
 | 2026-12-25 | Logo artwork on the covers, header and tab icon | Wired it in | Provided the artwork (`frontend/assets/`) |
 | 2026-12-25 | Genie artwork in chat, phone layout, page transitions, delivery card, corner bill, Explore cards, sound effects (engine and sounds from [React Bits Sound Lab](https://reactbits.dev/tools/sound-lab), in `frontend/app/components/sounds/`) | Wrote the app code | Drew the genie and gave the feature list |
+| 2026-12-25 | Marble start screen, deeper 3D menu, paper grain, top navbar on phones, rounded drop-downs | Wrote the code | Gave the feature list |
+| 2026-12-25 | Terrazzo start screen (replaces marble); inside pages restyled after printed menus (cream paper, kraft, ink, wood) | Wrote the code and textures | Chose the reference photos |
+| 2026-12-25 | Fewer terrazzo dots, menu follows the cursor, palette pages restored with coloured dots (printed-menu look removed) | Wrote the code | Reviewed and asked for changes |
+| 2026-12-25 | Three-dish suggestions (code blocks cart tools), starter questions from preferences and time of day with shuffle, Preferences by the text box, icon buttons, sliding nav and list transitions, sign-in form remembers preferences | Wrote code and tests | Gave the feature list |
+| 2026-12-25 | Tappable dish choices with budget-limited quantity, gradient cards, stop dots, page-turn sound | Wrote code and tests | Gave the feature list |
+| 2026-12-25 | Unslop pass: one spacing and corner scale, flat cards, plain inside pages, normal font in chat, no looping motion, side panel only when needed, stylesheet rewritten | Wrote the code | Chose what to tone down |
+| 2026-12-25 | Order card and Explore cards restored, menu as dish cards, textured oat beige background | Wrote the code | Reviewed and asked for changes |
+| 2026-12-25 | Faint mesh texture; menu set out like a printed menu with availability in green and red | Wrote the code | Reviewed and asked for changes |
+| 2026-12-25 | Fixes: asks before emptying the cart, "I'll have" orders, one reminder for missing buttons, clear message when nothing fits, Preferences on every page | Wrote code and tests | Asked for the fixes |
+| 2026-12-25 | "Order my usual" (most repeated past basket, then the newest) and Order again button; both only fill the cart and show the bill | Wrote code and tests | Asked for the feature |
+| 2026-12-25 | Menu as long gradient cards with hover | Wrote the code | Asked for the design |
+| 2026-12-25 | Per-minute limits on sign-up, log-in and chat; read-aloud speaks the dish choices and warns when the device has no voice | Wrote code and tests | Asked for the fixes |
+| 2026-12-25 | New palettes: leather and saffron (light), olive diner (dark) | Wrote the code | Chose the palettes |
+| 2026-12-25 | Mic button uses Groq Whisper (`GROQ_WHISPER_API_KEY`), browser recognition as fallback | Wrote code and tests | Chose the service and made the key |
 | 2026-12-25 | Pages, preferences, languages, voice, portions, MCP page, 3D hardback menu on a table | Wrote all of it | Wrote the feature list |

@@ -175,7 +175,7 @@ def test_stated_allergy_is_saved_before_the_model_acts(client, llm, auth, sessio
 def test_over_the_stated_budget_is_called_out(client, llm, auth):
     llm.script = [[("add_to_cart", {"dish_id": "D1"})], [("preview_order", {})]]
 
-    events = say(client, auth, "something spicy under 150")
+    events = say(client, auth, "order something spicy under 150")
 
     assert "over the ₹150" in reply(events)
 
@@ -244,3 +244,94 @@ def test_extra_tool_call_data_is_sent_back(client, llm, auth):
 
     sent = next(m for m in signed.requests[-1][0] if m.get("tool_calls"))
     assert sent["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "sig"
+
+
+def test_asking_for_suggestions_never_fills_the_cart(client, llm, auth, session):
+    llm.script = [[("add_to_cart", {"dish_id": "D1"})], "1. A  2. B  3. C. Which one?"]
+
+    events = say(client, auth, "suggest some food")
+
+    assert "Which one?" in reply(events)
+    offered = {tool["function"]["name"] for tool in llm.requests[0][1]}
+    assert "get_menu" in offered and not offered & {"add_to_cart", "preview_order"}
+    assert "exactly three" in llm.requests[0][0][0]["content"]
+    assert client.get("/api/cart", headers=auth).json()["items"] == []
+
+
+def test_a_wanted_dish_becomes_buttons_and_a_tap_shows_the_bill(client, llm, auth, session):
+    llm.script = [[("get_menu", {"restaurant_id": "R1"})],
+                  [("show_choices", {"dish_ids": ["D1", "NOPE"]})]]
+
+    events = say(client, auth, "I want noodles")
+
+    [options] = [e["options"] for e in events if e["type"] == "options"]
+    assert [o["dish_id"] for o in options] == ["D1"]  # made-up ids are dropped
+    assert options[0]["max_quantity"] == 2  # budget 500, price 200
+
+    response = client.post("/api/chat", headers=auth, json={
+        "message": "2 x Dish D1", "choice": {"dish_id": "D1", "quantity": 2}})
+
+    assert "preview_order" in response.text and "Reply yes" in response.text
+    assert client.get("/api/cart", headers=auth).json()["total"] == 400
+    assert orders(session) == []
+
+
+def test_a_tap_from_another_restaurant_asks_before_emptying_the_cart(client, llm, auth, session):
+    session.add(Restaurant(
+        id="R2", name="Other Kitchen", city="Bengaluru", cuisine="Chinese", description="Food.",
+        lat=12.9716, lng=77.5946, rating=4.0, open_hours="10:00-23:00", is_open=True, price_band=2))
+    session.add(Dish(id="D3", restaurant_id="R2", name="Dish D3", veg_type="veg", jain_friendly=True,
+                     spice_level=1, allergens=[], price=100, prep_minutes=10, rating=4.0))
+    session.commit()
+
+    def tap(dish_id, **extra):
+        return client.post("/api/chat", headers=auth, json={
+            "message": "add it", "choice": {"dish_id": dish_id, "quantity": 1, **extra}}).text
+
+    def in_cart():
+        return [item["dish_id"] for item in client.get("/api/cart", headers=auth).json()["items"]]
+
+    tap("D1")
+    asked = tap("D3")
+
+    assert "replace_cart" in asked and "another restaurant" in asked
+    assert in_cart() == ["D1"]  # nothing was thrown away
+    tap("D3", replace=True)
+    assert in_cart() == ["D3"]
+
+
+def test_the_model_is_reminded_once_to_show_buttons(client, llm, auth):
+    llm.script = [[("get_menu", {"restaurant_id": "R1"})], "Here are some dishes.",
+                  [("show_choices", {"dish_ids": ["D1"]})]]
+
+    events = say(client, auth, "I want noodles")
+
+    assert any(event["type"] == "options" for event in events)
+
+
+def test_a_search_that_finds_nothing_says_why(client, llm, auth):
+    llm.script = [[("view_cart", {})]] * 20
+
+    assert "under ₹500" in reply(say(client, auth, "I want noodles"))
+
+
+def test_order_my_usual_shows_the_bill_without_asking_the_model(client, llm, auth, session):
+    order_a_dish(llm, client, auth)
+    say(client, auth, "yes")
+    llm.script = []
+
+    events = say(client, auth, "order my usual")
+
+    assert "Dish D1" in reply(events) and "Reply yes" in reply(events)
+    assert len(orders(session)) == 1  # still waiting for the yes
+
+
+def test_a_usual_that_is_no_longer_safe_is_refused(client, llm, auth):
+    order_a_dish(llm, client, auth)
+    say(client, auth, "yes")
+    client.patch("/api/profile", headers=auth, json={"city": "Mumbai"})
+
+    events = say(client, auth, "order my usual")
+
+    assert "I cannot repeat your usual" in reply(events)
+    assert client.get("/api/cart", headers=auth).json()["items"] == []

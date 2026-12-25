@@ -1,6 +1,7 @@
 // The frame around every page.
 import { DynaPuff, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import logo from "../assets/Twiggy-light.svg";
+import "./textures.css";
 import "./globals.css";
 
 // All fonts are downloaded at build time and served by us.

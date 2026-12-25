@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { api, saveToken } from "../api";
 import { paintMenu } from "./covers";
+import { remembered } from "./remember";
 
 // three.js is only downloaded when a cover is needed.
 const Cover3D = dynamic(() => import("./Cover3D"), { ssr: false });
@@ -18,7 +19,14 @@ export default function StartScreen({ onSignedIn }) {
   const [ready, setReady] = useState(false); // has the cover been drawn?
   const page = useRef(null);
   const [mode, setMode] = useState("guest");
+  // The choices you saved last time. This screen is only drawn in the browser after this runs.
+  const [saved, setSaved] = useState({});
   const [budget, setBudget] = useState(500);
+  useEffect(() => {
+    const last = remembered();
+    setSaved(last);
+    if ("budget" in last) setBudget(last.budget ?? NO_LIMIT);
+  }, []);
   const [error, setError] = useState("");
   const openButton = useRef(null);
   const closeButton = useRef(null);
@@ -80,7 +88,7 @@ export default function StartScreen({ onSignedIn }) {
               <>
                 <div className="pair">
                   <label>Diet
-                    <select name="diet">
+                    <select name="diet" key={saved.diet} defaultValue={saved.diet}>
                       <option value="veg">Vegetarian</option>
                       <option value="jain">Jain</option>
                       <option value="eggetarian">Eggetarian</option>
@@ -88,12 +96,13 @@ export default function StartScreen({ onSignedIn }) {
                     </select>
                   </label>
                   <label>City
-                    <select name="city">
+                    <select name="city" key={saved.city} defaultValue={saved.city}>
                       {CITIES.map((city) => <option key={city}>{city}</option>)}
                     </select>
                   </label>
                 </div>
-                <label>Allergies <input name="allergens" placeholder="peanut, dairy" /></label>
+                <label>Allergies <input name="allergens" placeholder="peanut, dairy"
+                                         key={saved.allergens?.join()} defaultValue={saved.allergens?.join(", ")} /></label>
                 <label className="budget">
                   <span>Budget per order</span>
                   <strong>{budget === NO_LIMIT ? "No limit" : `₹${budget}`}</strong>

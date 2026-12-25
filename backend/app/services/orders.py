@@ -1,15 +1,18 @@
 """Preview, place, track, cancel and advance orders."""
 
+from collections import Counter
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.guardrails import needs_extra_confirmation
-from app.models import Order, OrderItem, Restaurant, User
-from app.schemas.commerce import OrderOut, OrderPreview
+from app.models import CartItem, Dish, Order, OrderItem, Restaurant, User
+from app.schemas.commerce import CartView, OrderOut, OrderPreview
 from app.services import confirmations
 from app.services.cart import (
     check_can_order_from,
     check_cart_allowed,
+    check_dish_allowed,
     empty_cart,
     lock_cart,
     view_of,
@@ -97,6 +100,48 @@ def list_orders(session: Session, user: User) -> list[OrderOut]:
     orders = session.scalars(
         select(Order).where(Order.user_id == user.id).order_by(Order.id.desc()))
     return [OrderOut.model_validate(o) for o in orders]
+
+
+# "My usual": the basket you have ordered most often. A tie goes to the newest.
+def usual_order(session: Session, user: User) -> int | None:
+    past = [o for o in list_orders(session, user) if o.status != "CANCELLED"]  # newest first
+    if not past:
+        return None
+
+    def basket(order: OrderOut) -> tuple:
+        return order.restaurant_id, tuple(sorted((i.dish_id, i.quantity) for i in order.items))
+
+    times = Counter(basket(o) for o in past)
+    return max(past, key=lambda o: times[basket(o)]).id
+
+
+# Put a past order back in the cart. Nothing is ordered until you say yes to the bill.
+def reorder(session: Session, user: User, order_id: int, replace: bool = False) -> CartView:
+    order = _own_order(session, user, order_id)
+    try:
+        cart = lock_cart(session, user)
+        if cart.items and not replace:
+            raise CommerceError("cart_not_empty", "your cart already has dishes in it")
+        # Today's rules apply: open, in your city, and safe for your diet and allergies.
+        wanted = []
+        for line in order.items:
+            dish = session.get(Dish, line.dish_id)
+            if dish is None:
+                raise CommerceError("dish_not_found", f"{line.name} is no longer on the menu", 404)
+            check_can_order_from(user, dish.restaurant)
+            check_dish_allowed(user, dish)
+            wanted.append((dish, line.quantity))
+        # All dishes passed, so swap the cart in one go.
+        empty_cart(cart)
+        session.flush()
+        cart.restaurant_id = order.restaurant_id
+        for dish, quantity in wanted:
+            cart.items.append(CartItem(dish_id=dish.id, dish=dish, quantity=quantity))
+        session.commit()
+    except CommerceError:
+        session.rollback()  # leave the cart as it was
+        raise
+    return view_of(session, user, cart)
 
 
 # Change the status, unless someone already did.

@@ -96,7 +96,7 @@ def test_runner_drives_one_intent_end_to_end(client, session):
     from app.services.dataset import import_dataset
 
     import_dataset(session)
-    the_intent = {"id": 99, "text": "idli please",
+    the_intent = {"id": 99, "text": "order idli please",
                   "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
                   "expect": {"confirm_before_order": True}}
 

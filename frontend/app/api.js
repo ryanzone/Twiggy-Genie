@@ -12,7 +12,7 @@ export function signOut() {
 // Send a request with the login key; turn errors into messages.
 export async function api(path, options = {}) {
   const token = getToken();
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", ...options.headers };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(path, { ...options, headers });
   if (response.status === 401 && token) signOut();

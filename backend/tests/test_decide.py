@@ -124,3 +124,27 @@ def test_more_ways_of_stating_allergens(text, expected):
 ])
 def test_budget_numbers(text, cap):
     assert decide.stated_budget(text) == cap
+
+
+@pytest.mark.parametrize("text", [
+    "suggest something", "Recommend 3 South Indian dishes", "what should I eat tonight?",
+    "surprise me", "kuch sujhao", "dinner ideas under 300",
+])
+def test_asking_for_ideas_is_recognised(text):
+    assert decide.wants_suggestions(text)
+
+
+@pytest.mark.parametrize("text", ["order a masala dosa", "yes", "add one paneer biryani"])
+def test_ordering_is_not_a_request_for_ideas(text):
+    assert not decide.wants_suggestions(text)
+
+
+def test_wanting_food_offers_choices_but_a_command_does_not():
+    assert decide.wants_choices("I want egg food") and decide.wants_choices("egg fried rice please")
+    assert not decide.wants_choices("order two masala dosas")
+    assert not decide.wants_choices("make it two")
+
+
+@pytest.mark.parametrize("text", ["I'll have the paneer biryani", "get me a dosa", "I\u2019ll take idli"])
+def test_saying_you_will_have_it_is_an_order(text):
+    assert not decide.wants_choices(text)
