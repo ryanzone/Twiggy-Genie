@@ -1,4 +1,4 @@
-// First screen: a menu card. A 3D cover shows what Genie does; it opens onto sign in.
+// First screen: a menu card. A 3D menu lies on the table; open it to sign in.
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { api, saveToken } from "../api";
@@ -50,7 +50,7 @@ export default function StartScreen({ onSignedIn }) {
   }
 
   return (
-    <main className="start">
+    <main className="start table">
       <div className="menu">
         {/* The words are drawn on the 3D cover; these are for screen readers and clicks. */}
         {!open && (

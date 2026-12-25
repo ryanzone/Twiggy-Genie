@@ -1,75 +1,76 @@
-// What is printed on the two covers. Plain 2D canvas drawing.
+// What is printed on the two leather covers: the Twiggy artwork plus a few words.
+import darkArt from "../../assets/Twiggy-dark.svg";
+import lightArt from "../../assets/Twiggy-light.svg";
 
-const DISHES = [["Mysore Masala Dosa", 343], ["Idli Sambar", 286], ["Lemon Rice", 228]]; // from the dataset
+const art = {}; // the two pictures, once loaded
 
-function board(context, width, height, fill, border) {
-  context.fillStyle = fill;
+// A canvas can only draw a picture that has finished loading.
+function loadArt() {
+  return Promise.all(Object.entries({ light: lightArt, dark: darkArt }).map(async ([theme, file]) => {
+    const picture = new Image();
+    picture.src = file.src;
+    await picture.decode();
+    art[theme] = picture;
+  }));
+}
+
+// A leather cover with a stitched border.
+function leather(context, width, height, css) {
+  context.fillStyle = css("--leather");
   context.fillRect(0, 0, width, height);
-  context.strokeStyle = border;
-  context.lineWidth = 1;
-  context.strokeRect(10.5, 10.5, width - 21, height - 21);
-  context.strokeRect(15.5, 15.5, width - 31, height - 31);
+  // Grain: many faint specks, in the same places every time.
+  for (let i = 0; i < 2600; i += 1) {
+    context.fillStyle = i % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.12)";
+    context.fillRect((i * 97.31) % width, (i * 53.77 + i * i * 0.013) % height, 2, 2);
+  }
+  // A darker crease along the spine.
+  context.fillStyle = "rgba(0,0,0,0.28)";
+  context.fillRect(18, 0, 3, height);
+  context.strokeStyle = css("--stitch");
+  context.lineWidth = 1.5;
+  context.setLineDash([7, 5]);
+  context.strokeRect(30, 14, width - 44, height - 28);
+  context.setLineDash([]);
+}
+
+function words(context, text, x, y, size, css, maxWidth) {
+  context.fillStyle = css("--stitch");
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `600 ${size}px ${css("--brand")}, ${css("--sans")}, sans-serif`;
+  context.fillText(text, x, y, maxWidth);
 }
 
 export function paintMenu(context, width, height, css) {
-  const sans = `${css("--sans")}, system-ui, sans-serif`;
-  const mono = `${css("--mono")}, monospace`;
-  board(context, width, height, css("--card"), css("--done"));
-  context.textAlign = "center";
-  context.textBaseline = "middle";
+  leather(context, width, height, css);
+  const middle = width / 2 + 8;
+  const size = Math.min(width - 112, height - 260);
+  const top = Math.max(48, (height - size - 170) / 2);
+  const picture = art[document.documentElement.dataset.theme] ?? art.light;
+  context.drawImage(picture, middle - size / 2, top, size, size);
 
-  // The middle block is 368px tall; keep it centred.
-  let y = Math.max(40, (height - 368) / 2) + 18;
-  context.fillStyle = css("--text");
-  context.font = `500 ${width < 360 ? 26 : 32}px ${sans}`;
-  for (const line of ["Food that fits your", "diet, allergies", "and budget"]) {
-    context.fillText(line, width / 2, y);
-    y += 40;
-  }
-  context.fillStyle = css("--soft");
-  context.font = `15px ${sans}`;
-  y += 4;
-  for (const line of ["Tell Genie what you want. It builds", "the cart and asks before it orders."]) {
-    context.fillText(line, width / 2, y);
-    y += 22;
-  }
-
-  y += 28;
-  context.font = `13px ${mono}`;
-  for (const [name, price] of DISHES) {
-    const left = Math.max(32, width / 2 - 150);
-    const right = width - left;
-    context.fillStyle = css("--text");
-    context.textAlign = "left";
-    context.fillText(name, left, y);
-    context.textAlign = "right";
-    context.fillText(`₹${price}`, right, y);
-    context.strokeStyle = css("--done");
-    context.setLineDash([2, 4]);
-    context.beginPath();
-    context.moveTo(left + context.measureText(name).width + 10, y + 4);
-    context.lineTo(right - context.measureText(`₹${price}`).width - 10, y + 4);
-    context.stroke();
-    context.setLineDash([]);
-    y += 28;
-  }
-
-  y += 16;
-  context.fillStyle = css("--accent");
+  let y = top + size + 36;
+  words(context, "Twiggy Genie", middle, y, 28, css, width - 80);
+  y += 30;
+  context.font = `15px ${css("--sans")}, system-ui, sans-serif`;
+  context.fillText("Food for your diet, allergies and budget", middle, y, width - 80);
+  y += 30;
+  context.strokeStyle = css("--stitch");
+  context.lineWidth = 1.5;
   context.beginPath();
-  context.roundRect(width / 2 - 80, y, 160, 44, 8);
-  context.fill();
-  context.fillStyle = css("--on-accent");
-  context.textAlign = "center";
-  context.font = `500 15px ${sans}`;
-  context.fillText("Open the menu", width / 2, y + 22);
+  context.roundRect(middle - 80, y, 160, 44, 22);
+  context.stroke();
+  words(context, "Open the menu", middle, y + 23, 15, css);
 }
+paintMenu.load = loadArt;
 
 export function paintBill(context, width, height, css) {
-  board(context, width, height, css("--accent"), css("--on-accent"));
-  context.fillStyle = css("--on-accent");
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `500 24px ${css("--sans")}, system-ui, sans-serif`;
-  context.fillText("Your bill", width / 2, height / 2);
+  leather(context, width, height, css);
+  const middle = width / 2 + 8;
+  const size = Math.min(width * 0.45, height - 140);
+  const top = Math.max(24, (height - size - 60) / 2);
+  const picture = art[document.documentElement.dataset.theme] ?? art.light;
+  context.drawImage(picture, middle - size / 2, top, size, size);
+  words(context, "Your bill", middle, top + size + 34, 28, css);
 }
+paintBill.load = loadArt;

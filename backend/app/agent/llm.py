@@ -64,7 +64,8 @@ class LLM:
             calls: dict[int, ToolCall] = {}
             try:
                 chunks = await self.client.chat.completions.create(
-                    model=model, messages=messages, tools=tools, stream=True,
+                    model=model, messages=messages, stream=True,
+                    **({"tools": tools} if tools else {}),  # none when translating
                     temperature=self.temperature, stream_options={"include_usage": True},
                     **self.extra)
                 # Read the answer as it arrives.

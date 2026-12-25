@@ -102,17 +102,24 @@ def view_of(session: Session, user: User, cart: Cart | None) -> CartView:
         for i in items
     ]
     total = sum(line.line_total for line in lines)
+    name = safe_name(restaurant.name, f"restaurant {restaurant.id} name")
+    # The user may have changed city since filling the cart.
+    away = restaurant.city != user.city
+    warnings = _warnings(user, total, items)
+    if away:
+        warnings.append(f"{name} is in {restaurant.city} and cannot deliver to {user.city}")
     return CartView(
         restaurant_id=restaurant.id,
-        restaurant_name=safe_name(restaurant.name, f"restaurant {restaurant.id} name"),
+        restaurant_name=name,
         items=lines,
         total=total,
         budget=user.budget,
         over_budget=is_over_budget(total, user.budget),
         needs_extra_confirmation=needs_extra_confirmation(total),
-        warnings=_warnings(user, total, items),
+        warnings=warnings,
         # Dishes cook in parallel, so the slowest one decides.
-        eta_minutes=max(i.dish.prep_minutes for i in items) + travel_to(user, restaurant),
+        eta_minutes=None if away else
+            max(i.dish.prep_minutes for i in items) + travel_to(user, restaurant),
     )
 
 

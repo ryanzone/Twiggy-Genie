@@ -4,24 +4,33 @@ Pure functions, so each rule can be tested.
 """
 
 import re
+import unicodedata
 
 from app.allergens import ALIASES, normalize_allergens
 from app.guardrails import TRACKED_ALLERGENS
 
 # Patterns that mean yes.
 # There must be a real "yes" word: "please" alone is not agreement.
-_ACTION = r"(confirm|go ahead|place (it|the order)|order it|do it)"
+_ACTION = r"(confirm|go ahead|place (it|the order)|order it|do it|order kar ?do)"
+# Yes in Hinglish, Tamil, Kannada, Telugu and Marathi, typed or spoken.
+_LOCAL_YES = (r"haan|haan ji|ji haan|aama|aamaa|haudu|avunu|hoy|"
+              r"हाँ|हां|जी हाँ|जी हां|होय|ஆம்|ஆமா|ಹೌದು|అవును")
 _YES = re.compile(
-    rf"((yes|yeah|yep|yup|confirmed|sure)([ ,]*(please|{_ACTION}))?"
+    rf"((yes|yeah|yep|yup|confirmed|sure|{_LOCAL_YES})([ ,]*(please|{_ACTION}))?"
     rf"|(please )?{_ACTION})( please)?")
 # Patterns that mean no.
-_NO = re.compile(r"(no|nope|nah|stop|wait|not now|don'?t( place| order)?( it)?)"
+_LOCAL_NO = (r"nahi|nahin|nahi chahiye|vendam|venda|beda|vaddu|nako|"
+             r"नहीं|नही|नको|வேண்டாம்|ಬೇಡ|వద్దు")
+_NO = re.compile(rf"(no|nope|nah|stop|wait|not now|don'?t( place| order)?( it)?|{_LOCAL_NO})"
                  r"( thanks| thank you| please)?")
 
 
 # Small letters, no punctuation.
 def _plain(text: str) -> str:
-    return " ".join(re.sub(r"[^\w\s,']", " ", text.lower()).split()).strip(" ,")
+    # Drop punctuation and symbols only: Indian scripts need their vowel marks.
+    kept = "".join(c if c in ",'" or unicodedata.category(c)[0] not in "PS" else " "
+                   for c in text.lower())
+    return " ".join(kept.split()).strip(" ,")
 
 
 # Is the whole message a yes?
@@ -71,6 +80,19 @@ _AVOID = (r"(?:\b(?:no|without|avoid)|\b(?:can't|cant|cannot|can not|don't|dont|
 _CLAUSE_END = r"[.;!?]|\b(?:but|though|although|however|so|love|like|want|get|order|give|find|show)\b"
 
 
+# Food names in other languages, and the English word we use for each.
+_LOCAL_FOODS = {
+    "peanut": "mungfali moongphali मूंगफली शेंगदाणे வேர்க்கடலை ಕಡಲೆಕಾಯಿ వేరుశెనగ",
+    "dairy": "doodh दूध பால் ಹಾಲು పాలు",
+    "egg": "anda अंडा अंडे अंडी முட்டை ಮೊಟ್ಟೆ గుడ్డు",
+    "gluten": "gehun गेहूं गहू கோதுமை ಗೋಧಿ గోధుమ",
+}
+# Words that mean "avoid" or "allergy" in those languages.
+_LOCAL_AVOID = re.compile(
+    r"allerg|\b(?:nahi|nahin|mat|bina|vendam|venda|beda|vaddu|nako)\b|"
+    r"एलर्जी|अ‍ॅलर्जी|ऍलर्जी|नहीं|नही|बिना|मत|नको|அலர்ஜி|ஒவ்வாமை|வேண்டாம்|ಅಲರ್ಜಿ|ಬೇಡ|అలెర్జీ|వద్దు")
+
+
 # Find allergies mentioned in the message.
 def stated_allergens(text: str) -> list[str]:
     """Allergens the user says to avoid: "no peanuts", "allergic to soy", "gluten free".
@@ -84,6 +106,13 @@ def stated_allergens(text: str) -> list[str]:
     # "allergic to nuts and shellfish", "an allergy to soy": read the rest of the clause.
     for rest in re.findall(r"(?:allergic|allergy|allergies|intolerant) (?:to|are|is)\b(.*)", lower):
         phrases.append(re.split(_CLAUSE_END, rest)[0])
+    # "peanut se allergy", "peanuts nahi", "peanut vendam", "bina peanut".
+    phrases += re.findall(rf"{_LIST} (?:se |ki )?(?:allerg|nahi|nahin|mat\b|vendam|venda|beda|vaddu|nako)",
+                          lower)
+    phrases += re.findall(rf"\bbina {_LIST}", lower)
+    if _LOCAL_AVOID.search(lower):
+        phrases += [english for english, names in _LOCAL_FOODS.items()
+                    if any(name in lower for name in names.split())]
     found = []
     for phrase in phrases:
         found += re.findall(rf"\b({_ALLERGEN_WORD})s?\b", phrase)

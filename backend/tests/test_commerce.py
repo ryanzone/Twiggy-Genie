@@ -309,3 +309,13 @@ def test_clear_cart(client, auth):
 ])
 def test_search_by_dish_name(client, auth, query, expected):
     assert ids(client.get(f"/api/restaurants{query}", headers=auth)) == expected
+
+
+def test_cart_from_the_old_city_cannot_be_ordered(client, auth):
+    client.post("/api/cart/items", headers=auth, json={"dish_id": "D1"})
+    client.patch("/api/profile", headers=auth, json={"city": "Mumbai"})
+
+    cart = client.get("/api/cart", headers=auth).json()
+    assert cart["eta_minutes"] is None
+    assert any("cannot deliver to Mumbai" in warning for warning in cart["warnings"])
+    assert client.post("/api/orders/preview", headers=auth).json()["code"] == "not_deliverable"

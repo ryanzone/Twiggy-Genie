@@ -19,7 +19,9 @@ export async function api(path, options = {}) {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const detail = Array.isArray(body.detail) ? body.detail[0].msg : body.detail;
-    throw new Error(detail || `request failed (${response.status})`);
+    const error = new Error(detail || `request failed (${response.status})`);
+    error.code = body.code;
+    throw error;
   }
   return response;
 }

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from app.agent import decide
 from app.agent.llm import LLMError, LLMReply
 from app.agent.tools import McpTools, compact
+from app.languages import reply_note, translate_messages
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +64,7 @@ class Conversation:
     pending: Pending | None = None
     spending_cap: int | None = None  # "under 300", for this conversation
     asked: bool = False  # our last reply was a question
+    language: str = "en"  # a code from app/languages.py
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -110,22 +112,39 @@ class Turn:
             if decide.is_yes(text):
                 answer = await self.place(pending)
                 self.remember([{"role": "user", "content": text}], answer)
-                return answer
+                return await self.localise(answer)
             if decide.is_no(text):
                 answer = "Okay, I have not placed it. Your cart is still there; what should change?"
                 self.remember([{"role": "user", "content": text}], answer)
-                return answer
+                return await self.localise(answer)
             # Anything else drops the preview: a later "yes" needs a new one.
 
         # Ask a question ourselves if the request is unclear.
         _, cart = await self.tools.call("view_cart", {})
         nothing_chosen = not cart["items"] and not conversation.history
         if nothing_chosen and decide.needs_earlier_dish(text):
-            return "Your cart is empty. Which dish do you mean?"
+            return await self.localise("Your cart is empty. Which dish do you mean?")
         if nothing_chosen and decide.is_vague(text) and not conversation.asked:
-            return ("Happy to help. What are you in the mood for: a cuisine or dish, "
-                    "and any price or time limit?")
+            return await self.localise(
+                "Happy to help. What are you in the mood for: a cuisine or dish, "
+                "and any price or time limit?")
         return await self.think(text, cart)
+
+    # Put a message the code wrote into the user's language.
+    async def localise(self, answer: str) -> str:
+        """The translation goes first; the English stays below so the facts can be checked."""
+        if self.conversation.language == "en":
+            return answer
+        translated = ""
+        try:
+            self.stats["model_calls"] += 1
+            async for piece in self.llm.stream(
+                    translate_messages(self.conversation.language, answer), []):
+                if isinstance(piece, str):
+                    translated += piece
+        except LLMError:
+            return answer
+        return f"{translated.strip()}\n\n{answer}" if translated.strip() else answer
 
     # Place the order after your yes.
     async def place(self, pending: Pending) -> str:
@@ -151,6 +170,8 @@ class Turn:
         notes = [SYSTEM_PROMPT, f"Current cart: {compact(cart)}"]
         if conversation.spending_cap:
             notes.append(f"The user wants the total under {conversation.spending_cap} rupees.")
+        if conversation.language != "en":
+            notes.append(reply_note(conversation.language))
         if conversation.asked:
             notes.append("You just asked a question. Do not ask another; act on the answer.")
         system = {"role": "system", "content": "\n".join(notes)}
@@ -166,7 +187,7 @@ class Turn:
                 if cart_changed:
                     ok, preview = await self.call("preview_order", {})
                     if ok:
-                        return self.await_yes(new, preview)
+                        return await self.localise(self.await_yes(new, preview))
                 self.remember(new, reply.text)
                 return reply.text
             new.append({"role": "assistant", "content": reply.text or None, "tool_calls": [
@@ -186,11 +207,11 @@ class Turn:
                 new.append({"role": "tool", "tool_call_id": call.id,
                             "content": compact(data if ok else {"error": data})})
             if preview:
-                return self.await_yes(new, preview)
+                return await self.localise(self.await_yes(new, preview))
 
         answer = "I could not finish that. Could you tell me more exactly what you want?"
         self.remember(new, answer)
-        return answer
+        return await self.localise(answer)
 
     # Show the preview and wait.
     def await_yes(self, new: list[dict], preview: dict) -> str:

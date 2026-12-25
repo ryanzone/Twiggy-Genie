@@ -253,6 +253,17 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 - Some restaurant descriptions contain prompt injections. They are stored as they
   are and cleaned by the guardrails whenever the API returns them.
 
+## Pages, languages and voice
+
+- Pages: Genie (chat), Explore, Menu, Orders, Cart, MCP link, and a Preferences box (diet, allergies, budget, city, address).
+- Menu shows how many portions of a dish the budget covers.
+- Reply language: English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada, Marathi, Tamil, Telugu.
+  Messages written by code are translated by the model and the English stays underneath.
+  Yes, no and common allergy phrases in these languages are checked in code; the lists are not complete and no native speaker has reviewed them.
+  Page labels stay in English.
+- Voice uses the browser's speech features (no extra service or key). Dictation only fills the text box. Chrome sends the audio to Google to recognise it.
+- MCP: Streamable HTTP at `/mcp` with `Authorization: Bearer <token>`; the MCP page shows the link.
+
 ## AI usage log
 
 | Date | What | AI (Claude Code) | Me |
@@ -271,3 +282,5 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-25 | Light/system/dark switch with ink-spread transition | Wrote all of it | Chose both palettes |
 | 2026-12-25 | Flipping menu-card start screen, budget slider, checkout bill book | Wrote all of it | Idea and direction |
 | 2026-12-25 | Menu and bill covers redrawn in three.js | Wrote all of it | Asked for three.js |
+| 2026-12-25 | Logo artwork on the covers, header and tab icon | Wired it in | Provided the artwork (`frontend/assets/`) |
+| 2026-12-25 | Pages, preferences, languages, voice, portions, MCP page, 3D hardback menu on a table | Wrote all of it | Wrote the feature list |

@@ -17,6 +17,7 @@ from app.agent.genie import Conversation, Turn
 from app.agent.llm import LLMError
 from app.agent.tools import connect
 from app.deps import CurrentUser, SessionDep
+from app.languages import LANGUAGES
 from app.models import User
 from app.schemas.profile import ProfileUpdate
 from app.services.auth import update_profile
@@ -31,6 +32,7 @@ MAX_CONVERSATIONS = 500  # kept in memory; a restart forgets them
 # What the user sends.
 class ChatMessage(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
+    language: str = Field("en", pattern=f"^({'|'.join(LANGUAGES)})$")
 
 
 # Save "no peanuts" to the profile first.
@@ -74,6 +76,7 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
     async def run_turn():
         try:
             async with conversation.lock, connect(app, token) as tools:
+                conversation.language = data.language
                 turn = Turn(conversation, tools, app.state.llm, emit)
                 try:
                     answer = await turn.run(data.message)

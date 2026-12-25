@@ -1,8 +1,12 @@
 // The chat screen: messages on the left; order, cart and tool calls on the right.
 import { useCallback, useEffect, useRef, useState } from "react";
+import genie from "../../assets/genie.svg";
 import { api, readEvents } from "../api";
 import BillBook from "./BillBook";
 import Cart from "./Cart";
+import { LANGUAGES, voiceOf } from "./languages";
+import Skeleton from "./Skeleton";
+import { speak, useDictation } from "./voice";
 import OrderRoute from "./OrderRoute";
 import ToolTrace from "./ToolTrace";
 import { useOrderTracking } from "./useOrderTracking";
@@ -14,7 +18,27 @@ const PROMPTS = [
   "Veg dinner for two under ₹600",
 ];
 
-export default function Chat({ onProfileChange }) {
+// The genie in a circle. The drawing is used as a mask, so it takes the theme's colours.
+function Face({ small }) {
+  return (
+    <span className={small ? "face-badge small" : "face-badge"} aria-hidden="true">
+      <span style={{ maskImage: `url(${genie.src})` }} />
+    </span>
+  );
+}
+
+// What Genie is doing, in words.
+const DOING = {
+  search_restaurants: "Looking for restaurants", get_menu: "Reading the menu",
+  add_to_cart: "Adding to your cart", view_cart: "Checking your cart",
+  preview_order: "Writing your bill", place_order: "Sending your order to the restaurant",
+  track_order: "Checking on your order", cancel_order: "Cancelling your order",
+};
+
+export default function Chat({ hidden, onProfileChange }) {
+  const [doing, setDoing] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [aloud, setAloud] = useState(false);
   const [messages, setMessages] = useState([]);
   const [calls, setCalls] = useState([]);
   const [cart, setCart] = useState(null);
@@ -41,10 +65,16 @@ export default function Chat({ onProfileChange }) {
   );
   const watchOrders = useOrderTracking(announce, follow);
 
+  // Also runs when you come back: the cart may have changed on another page.
   useEffect(() => {
+    if (hidden) return;
     api("/api/cart").then((r) => r.json()).then(setCart).catch(() => {});
     watchOrders();
-  }, [watchOrders]);
+  }, [hidden, watchOrders]);
+
+  useEffect(() => setLanguage(localStorage.getItem("language") || "en"), []);
+
+  const dictation = useDictation(voiceOf(language), setText);
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -53,17 +83,18 @@ export default function Chat({ onProfileChange }) {
 
   async function say(said) {
     const mine = message("me", said);
-    const reply = message("genie", "…");
+    const reply = message("genie", ""); // empty until words arrive: shows the loading bars
     setMessages((all) => [...all, mine, reply]);
     setConfirm(false);
     setBook(false);
     setBusy(true);
+    setDoing("Thinking");
     const show = (body) => setMessages((all) =>
       all.map((m) => (m.key === reply.key ? { ...m, text: body } : m)));
     let streamed = "";
     try {
       const response = await api("/api/chat", {
-        method: "POST", body: JSON.stringify({ message: said }),
+        method: "POST", body: JSON.stringify({ message: said, language }),
       });
       await readEvents(response, (event) => {
         if (event.type === "token") {
@@ -71,6 +102,8 @@ export default function Chat({ onProfileChange }) {
           show(streamed);
         } else if (event.type === "tool_call") {
           streamed = "";
+          show("");
+          setDoing(DOING[event.name] ?? "Working");
           const call = { key: ++nextKey.current, name: event.name, arguments: event.arguments };
           setCalls((all) => [...all, call]);
         } else if (event.type === "tool_result") {
@@ -88,6 +121,7 @@ export default function Chat({ onProfileChange }) {
           });
         } else if (event.type === "reply") {
           show(event.text);
+          if (aloud) speak(event.text, voiceOf(language));
         } else if (event.type === "done") {
           setConfirm(event.awaiting_confirmation);
           setBook(event.awaiting_confirmation);
@@ -109,11 +143,12 @@ export default function Chat({ onProfileChange }) {
   }
 
   return (
-    <main className="app">
+    <main className="app" hidden={hidden}>
       <section className="chat">
         <div className="messages" aria-live="polite" ref={list}>
           {!messages.length && (
             <div className="empty">
+              <Face />
               <h1>What are you hungry for?</h1>
               <div className="prompts">
                 {PROMPTS.map((prompt) => (
@@ -125,7 +160,14 @@ export default function Chat({ onProfileChange }) {
               </div>
             </div>
           )}
-          {messages.map((m) => <div key={m.key} className={m.who}>{m.text}</div>)}
+          {messages.map((m) => (m.who === "genie" && !m.text
+            ? (
+              <div key={m.key} className="genie waiting">
+                <span><Face small />{doing}…</span>
+                <Skeleton rows={2} label={doing} />
+              </div>
+            )
+            : <div key={m.key} className={m.who}>{m.text}</div>))}
         </div>
         {confirm && (
           <div className="confirm">
@@ -134,7 +176,21 @@ export default function Chat({ onProfileChange }) {
             <button type="button" className="quiet" onClick={() => setBook(true)}>See the bill</button>
           </div>
         )}
+        <div className="voice">
+          <select aria-label="Reply language" value={language}
+                  onChange={(e) => { setLanguage(e.target.value); localStorage.setItem("language", e.target.value); }}>
+            {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+          <button type="button" className="quiet" aria-pressed={aloud}
+                  onClick={() => { setAloud(!aloud); window.speechSynthesis?.cancel(); }}>
+            {aloud ? "Reading aloud" : "Read aloud"}
+          </button>
+        </div>
         <form className="send" onSubmit={send}>
+          {dictation.supported && (
+            <button type="button" className="quiet" aria-pressed={dictation.listening} disabled={busy}
+                    onClick={dictation.toggle}>{dictation.listening ? "Stop" : "Speak"}</button>
+          )}
           <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Message"
                  autoComplete="off" maxLength={1000} disabled={busy}
                  placeholder="Ask for a dish, a budget or a delivery time" />

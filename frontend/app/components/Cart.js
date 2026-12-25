@@ -13,7 +13,7 @@ export default function Cart({ cart }) {
         ))}
       </ul>
       <p className="total"><span>Total</span><span>₹{cart.total}</span></p>
-      <p className="muted">About {cart.eta_minutes} min</p>
+      {cart.eta_minutes && <p className="muted">About {cart.eta_minutes} min</p>}
       {cart.warnings.map((warning) => <p key={warning} className="error">{warning}</p>)}
     </div>
   );
