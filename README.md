@@ -190,26 +190,26 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transpo
 
 Claude Code using the live server. The bill comes first, and the order is placed only after a yes.
 
-![Order preview, then the order placed after the user says yes](mcp/mcp5.png)
+![Order preview, then the order placed after the user says yes](ss/mcp5.png)
 
 <details>
 <summary><b>More screenshots: search, menu, blocked dishes, tracking</b></summary>
 
 **Search**
 
-![Vegetarian restaurant search results](mcp/mcp1.png)
+![Vegetarian restaurant search results](ss/mcp1.png)
 
 **Menu**
 
-![Menu for Sweet Corner 85](mcp/mcp2.png)
+![Menu for Sweet Corner 85](ss/mcp2.png)
 
 **Dishes blocked by diet**
 
-![Non-veg dishes blocked for a vegetarian user](mcp/mcp3.png)
+![Non-veg dishes blocked for a vegetarian user](ss/mcp3.png)
 
 **Order tracking**
 
-![Order status moving from placed to delivered](mcp/mcp7.png)
+![Order status moving from placed to delivered](ss/mcp7.png)
 
 </details>
 
@@ -387,7 +387,6 @@ With several keys, chat uses Gemini first, then Groq; evals use Groq. All have f
 - Conversations and rate-limit counts live in memory, so a restart forgets them.
 - Behind a proxy, set `TRUSTED_PROXY_HOPS` (1 in `render.yaml`, not yet checked on a live service).
 - There are no automated tests for the web page.
-- The Docker image has not been built with the latest changes.
 
 
 ## AI usage log
