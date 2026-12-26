@@ -186,26 +186,26 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transpo
 
 Claude Code using the live server. The bill comes first, and the order is placed only after a yes.
 
-![Order preview, then the order placed after the user says yes](frontend/assets/mcp/mcp5.png)
+![Order preview, then the order placed after the user says yes](mcp/mcp5.png)
 
 <details>
 <summary><b>More screenshots: search, menu, blocked dishes, tracking</b></summary>
 
 **Search**
 
-![Vegetarian restaurant search results](frontend/assets/mcp/mcp1.png)
+![Vegetarian restaurant search results](mcp/mcp1.png)
 
 **Menu**
 
-![Menu for Sweet Corner 85](frontend/assets/mcp/mcp2.png)
+![Menu for Sweet Corner 85](mcp/mcp2.png)
 
 **Dishes blocked by diet**
 
-![Non-veg dishes blocked for a vegetarian user](frontend/assets/mcp/mcp3.png)
+![Non-veg dishes blocked for a vegetarian user](mcp/mcp3.png)
 
 **Order tracking**
 
-![Order status moving from placed to delivered](frontend/assets/mcp/mcp7.png)
+![Order status moving from placed to delivered](mcp/mcp7.png)
 
 </details>
 
