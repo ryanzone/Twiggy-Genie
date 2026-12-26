@@ -78,6 +78,11 @@ async def _as_user(ctx: Context, work: Callable[[Session, User], BaseModel]):
     return await anyio.to_thread.run_sync(run)
 
 
+# So a model does not have to guess what the data calls things.
+CUISINES = ("one of: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, "
+            "Street Food")
+
+
 # Create the MCP server and its 8 tools.
 def build_server() -> FastMCP:
     """A new server each time the app starts (a session manager runs only once)."""
@@ -95,9 +100,10 @@ def build_server() -> FastMCP:
     # Tool 1: find restaurants.
     async def search_restaurants(
         ctx: Context,
-        cuisine: str | None = None,
+        cuisine: Annotated[str | None, Field(description=CUISINES)] = None,
         dish: Annotated[str | None, Field(
-            max_length=80, description="words in the dish name")] = None,
+            max_length=80, description="words in the dish name; leave empty for any dish, "
+            "diet and allergies are already applied")] = None,
         veg: Annotated[bool, Field(description="only count vegetarian dishes")] = False,
         max_price: Annotated[int | None, Field(gt=0, description="max dish price")] = None,
         max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None,

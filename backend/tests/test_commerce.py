@@ -336,3 +336,21 @@ def test_reorder_refills_the_cart_but_places_nothing(client, auth):
     # Somebody else's order cannot be copied.
     assert client.post(f"/api/orders/{order['id']}/reorder",
                        headers=new_user(client)).status_code == 404
+
+
+@pytest.mark.parametrize("query, found", [
+    ("cuisine=Indian", {"R6"}),                  # covers North and South Indian
+    ("dish=jain food", {"R6"}),                  # a diet, not a name
+    ("dish=gluten free", {"R1", "R2"}),          # an allergen to leave out, not a name
+    ("dish=gluten-free jain dishes", set()),
+])
+def test_searching_by_diet_words_finds_food_not_names(client, session, query, found):
+    session.add(restaurant("R6", cuisine="South Indian"))
+    session.add(Dish(id="D6", restaurant_id="R6", name="Curd Rice", veg_type="veg", jain_friendly=True,
+                     spice_level=1, allergens=["gluten"], price=100, prep_minutes=10, rating=4.0))
+    session.commit()
+    headers = new_user(client)
+
+    results = client.get(f"/api/restaurants?{query}&open_only=true", headers=headers).json()
+
+    assert {r["id"] for r in results} == found

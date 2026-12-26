@@ -1,8 +1,11 @@
 """Restaurant search and menus."""
 
+import re
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.allergens import normalize_allergens
 from app.geo import travel_minutes
 from app.guardrails import dish_block_reason, safe_name, safe_text
 from app.models import Dish, Restaurant, User
@@ -24,11 +27,37 @@ def block_reason(user: User, dish: Dish) -> tuple[str, str] | None:
         dish_allergens=dish.allergens)
 
 
-# Does the dish name contain the searched words?
-def _name_has(dish: Dish, words: str | None) -> bool:
-    """Every word appears in the dish name; "biryanis" finds "Biryani"."""
+# Words people add that are not part of any dish name.
+_NOT_NAMES = {"food", "foods", "dish", "dishes", "meal", "meals", "option", "options",
+              "breakfast", "lunch", "dinner", "something", "light"}
+# "gluten free", "dairy-free": something to leave out, not something to look for.
+_FREE_FROM = re.compile(r"([a-z]+)[- ]free\b")
+
+
+# Split searched words into what the dish must be and what its name must say.
+def _wanted(words: str | None) -> tuple[list[str], list[str], set[str]]:
+    text = (words or "").lower()
+    avoid = normalize_allergens(_FREE_FROM.findall(text))
+    names = _FREE_FROM.sub(" ", text).split()
+    diets = {word for word in names if word in ("jain", "vegetarian")}
+    return [w for w in names if w not in diets | _NOT_NAMES], avoid, diets
+
+
+# Does the dish fit the searched words?
+def _fits_words(dish: Dish, words: str | None) -> bool:
+    """Every name word appears in the dish name ("biryanis" finds "Biryani"), and any
+    diet or "... free" words are checked against the dish itself."""
+    names, avoid, diets = _wanted(words)
+    if "jain" in diets and not dish.jain_friendly:
+        return False
+    if "vegetarian" in diets and dish.veg_type != "veg":
+        return False
+    if avoid and dish_block_reason(diet="nonveg", user_allergens=avoid, name=dish.name,
+                                   veg_type=dish.veg_type, jain_friendly=dish.jain_friendly,
+                                   dish_allergens=dish.allergens):
+        return False
     name = dish.name.lower()
-    return all(word.removesuffix("s") in name for word in (words or "").lower().split())
+    return all(word.removesuffix("s") in name for word in names)
 
 
 # Does the dish pass the filters?
@@ -50,7 +79,9 @@ def search_restaurants(session: Session, user: User,
              .where(Restaurant.city == user.city)
              .options(selectinload(Restaurant.dishes)))
     if filters.cuisine:
-        query = query.where(func.lower(Restaurant.cuisine) == filters.cuisine.strip().lower())
+        # "Indian" covers North and South Indian.
+        query = query.where(func.lower(Restaurant.cuisine).contains(filters.cuisine.strip().lower(),
+                                                               autoescape=True))
     if filters.min_rating is not None:
         query = query.where(Restaurant.rating >= filters.min_rating)
     if filters.max_price_band is not None:
@@ -64,7 +95,7 @@ def search_restaurants(session: Session, user: User,
         travel = travel_to(user, restaurant)
         # Dishes this user may not eat never count as a match.
         dishes = [d for d in restaurant.dishes
-                  if _matches(d, travel, filters) and _name_has(d, filters.dish)
+                  if _matches(d, travel, filters) and _fits_words(d, filters.dish)
                   and not block_reason(user, d)]
         if not dishes:
             continue

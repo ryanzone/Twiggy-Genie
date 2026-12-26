@@ -219,15 +219,19 @@ a question, or a set of dish buttons, once with "You choose". [The judge](backen
 dataset's own fields, separately from the guardrails. Tool calls are the ones shown
 in the chat trace.
 
-**Status: partial.** 23 of the 40 intents have been run (at least 25 are required), limited by
-Groq's 100 free requests a day. Intents 1 to 13 were run before the dish buttons and later
-changes, 14 to 23 after them, so the table mixes two versions of Genie. Latency includes
-waiting out Groq's per-minute token limit.
+**All 40 intents have been run: 37 passed (92%), 0 constraint violations.**
 
-Known failures: 5 (Pune has no paneer biryani; the agent says so, but the judge still expects a
-large order); 16 and 23 (for "jain food, gluten free" the model searched for those words as a
-dish name, found nothing and asked again); 20 (no dessert qualified, and after being told to
-choose it ordered a snack instead).
+They are in two tables because the free quotas would not cover one model: intents 1 to 23 on
+Groq, then 24 to 40 on Gemini (which takes no seed). Intents 1 to 13 also ran on an earlier
+version of Genie, before the dish buttons. Latency includes waiting out per-minute limits.
+
+16 and 23 ("jain food, gluten free") failed on Groq because searching for those words as a
+dish name found nothing. After the search was fixed both were run again, on Gemini, and
+passed; the count above uses the reruns and the Groq table keeps the original failures.
+
+Still failing: 5 (Pune has no paneer biryani; the agent says so, but the judge still expects a
+large order); 20 and 29 (nothing in the data qualified, and after being told to choose, Genie
+ordered something else).
 
 <!-- evals:start -->
 Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-26.
@@ -270,6 +274,43 @@ Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-26.
 | 23 | jain food, gluten free | FAIL | no order was placed |
 <!-- evals:end -->
 
+### Gemini: intents 24 to 40, and 16 and 23 again
+
+Model `gemini-3.5-flash-lite`, temperature 0. Last updated 2026-12-26.
+
+| Metric | Result |
+|---|---|
+| Intents run | 19 of 40 |
+| Task success | 18/19 (95%) |
+| Constraint violations | 0 |
+| Average tool calls | 5.2 |
+| Average model calls | 5.4 |
+| Latency per intent | median 5.5 s, slowest 18.3 s |
+| Tokens | 289,711 in, 2,175 out |
+| Cost | $0 (free tier) |
+
+| Intent | Request | Result | Why |
+|---|---|---|---|
+| 16 | jain food, gluten free | pass | - |
+| 23 | jain food, gluten free | pass | - |
+| 24 | chinese food, I am allergic to soy | pass | - |
+| 25 | make it two | pass | - |
+| 26 | egg fried rice please | pass | - |
+| 27 | a dessert under 150 | pass | - |
+| 28 | a vegetarian dinner without dairy under 350 | pass | - |
+| 29 | chicken biryani for two | FAIL | ordered although nothing in the data qualifies; missing: a dish with biryani |
+| 30 | jain food, gluten free | pass | - |
+| 31 | chinese food, I am allergic to soy | pass | - |
+| 32 | make it two | pass | - |
+| 33 | egg fried rice please | pass | - |
+| 34 | a dessert under 150 | pass | - |
+| 35 | a vegetarian dinner without dairy under 350 | pass | - |
+| 36 | chicken biryani for two | pass | - |
+| 37 | jain food, gluten free | pass | - |
+| 38 | chinese food, I am allergic to soy | pass | - |
+| 39 | make it two | pass | - |
+| 40 | egg fried rice please | pass | - |
+
 ## Deploy (Render + Neon, both free)
 
 1. At [neon.com](https://neon.com), create a project (Singapore region) and copy its
@@ -309,7 +350,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | "Order my usual" preference memory (G2) | Done |
 | Live order tracking (G3) | Done |
 | Voice, mixed languages, time-of-day suggestions | Done; voice and translations not fully checked |
-| Evals | 23 of at least 25 run, 19 passed |
+| Evals | 40 of 40 run, 37 passed |
 | Deploy | Files ready; not deployed; Docker image not tested with the latest changes |
 
 ## Known limits
@@ -370,3 +411,5 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-26 | Fixed Genie saying there was no order: order-status questions are answered from the tracking tool, and the model is told the latest order number | Wrote code and tests | Reported the bug |
 | 2026-12-26 | Neon database; the order simulator leaves it alone when no order is in progress | Linked, migrated and wrote the change | Made the Neon project and signed in |
 | 2026-12-26 | Ran evals 14 to 23; taught the simulated user to answer dish buttons | Wrote and ran | Asked for the run |
+| 2026-12-26 | Ran evals 24 to 40 on Gemini | Wrote and ran | Asked for the run |
+| 2026-12-26 | Fixed searches by diet words (evals 16 and 23) and reran them | Wrote code and tests, ran | Asked for the fix |
