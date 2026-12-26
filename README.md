@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/assets/Twiggy-light.svg" alt="Twiggy logo" width="240">
+</p>
+
 # Twiggy Genie
 
 A food-delivery backend (**Twiggy**) exposed through a remote MCP server, and **Genie**, a web
