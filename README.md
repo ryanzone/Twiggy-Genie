@@ -182,6 +182,33 @@ and 10 recordings per user. Over the limit returns 429 with `Retry-After`.
 npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
 ```
 
+### MCP in action
+
+Claude Code using the live server. The bill comes first, and the order is placed only after a yes.
+
+![Order preview, then the order placed after the user says yes](frontend/assets/mcp/mcp5.png)
+
+<details>
+<summary><b>More screenshots: search, menu, blocked dishes, tracking</b></summary>
+
+**Search**
+
+![Vegetarian restaurant search results](frontend/assets/mcp/mcp1.png)
+
+**Menu**
+
+![Menu for Sweet Corner 85](frontend/assets/mcp/mcp2.png)
+
+**Dishes blocked by diet**
+
+![Non-veg dishes blocked for a vegetarian user](frontend/assets/mcp/mcp3.png)
+
+**Order tracking**
+
+![Order status moving from placed to delivered](frontend/assets/mcp/mcp7.png)
+
+</details>
+
 ## Safety rules
 
 Enforced in [backend/app/guardrails.py](backend/app/guardrails.py) and the services, not by prompt.
