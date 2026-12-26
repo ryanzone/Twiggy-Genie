@@ -15,10 +15,12 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from app.agent import decide
 from app.agent.llm import LLMError, LLMReply
 from app.agent.tools import McpTools, compact
+from app.conditions import is_busy, now
 from app.languages import reply_note, translate_messages
 
 log = logging.getLogger(__name__)
@@ -44,6 +46,13 @@ SHOW_CHOICES = {"type": "function", "function": {
     "description": "Show up to three dishes as buttons the user can tap. Use ids from get_menu.",
     "parameters": {"type": "object", "required": ["dish_ids"], "properties": {
         "dish_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 3}}}}}
+
+# How each order status reads in a sentence.
+STATUS_WORDS = {
+    "PLACED": "has been sent to the restaurant", "ACCEPTED": "was accepted by the restaurant",
+    "PREPARING": "is being cooked", "OUT_FOR_DELIVERY": "is on the way",
+    "DELIVERED": "has been delivered", "CANCELLED": "was cancelled",
+}
 
 # Instructions given to the AI.
 SYSTEM_PROMPT = """You are Genie, the food-ordering assistant of Twiggy. Prices are in rupees.
@@ -80,6 +89,8 @@ class Conversation:
     spending_cap: int | None = None  # "under 300", for this conversation
     asked: bool = False  # our last reply was a question
     language: str = "en"  # a code from app/languages.py
+    right_now: str = ""  # meal time and weather, for suggestions
+    latest_order: str = ""  # so "cancel it" has an order number to work with
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -172,6 +183,26 @@ class Turn:
         answer = self.await_yes(new, preview)
         return await self.localise(answer)
 
+    # "When is it coming?": answered by code from the tracking tool.
+    async def status(self, said: str, order_id: int | None) -> str:
+        self.conversation.pending = None
+        if order_id is None:
+            return await self.localise("You have no orders yet.")
+        ok, order = await self.call("track_order", {"order_id": order_id})
+        if not ok:
+            return await self.localise(f"I could not check that order: {order}.")
+        state = STATUS_WORDS.get(order["status"], order["status"].lower())
+        answer = f"Order #{order['id']} (₹{order['total']:,}) {state}."
+        if order["status"] not in ("DELIVERED", "CANCELLED"):
+            placed = datetime.fromisoformat(order["created_at"])
+            if placed.tzinfo is None:  # the database keeps UTC without saying so
+                placed = placed.replace(tzinfo=timezone.utc)
+            left = order["eta_minutes"] - int((datetime.now(timezone.utc) - placed).total_seconds() // 60)
+            answer += (f" About {left} minutes to go." if left > 0
+                       else " It should arrive any minute.")
+        self.remember([{"role": "user", "content": said}], answer)
+        return await self.localise(answer)
+
     # The cart already holds the past order: show its bill and wait for a yes.
     async def show_bill(self, said: str, problem: str = "") -> str:
         self.conversation.pending = None
@@ -240,6 +271,8 @@ class Turn:
         """Let the model use tools until it answers or a preview is ready."""
         conversation = self.conversation
         notes = [SYSTEM_PROMPT, f"Current cart: {compact(cart)}"]
+        if conversation.latest_order:
+            notes.append(conversation.latest_order)
         if conversation.spending_cap:
             notes.append(f"The user wants the total under {conversation.spending_cap} rupees.")
         if conversation.language != "en":
@@ -249,6 +282,8 @@ class Turn:
         choosing = decide.wants_choices(text)
         if choosing:
             notes.append(CHOICE_NOTE)
+            if conversation.right_now:
+                notes.append(conversation.right_now)
             self.hidden = HIDDEN_WHEN_CHOOSING
         system = {"role": "system", "content": "\n".join(notes)}
         new = [{"role": "user", "content": text}]
@@ -365,6 +400,8 @@ class Turn:
         if cap and cart["total"] > cap:
             lines.append(f"Note: this is over the ₹{cap:,} you asked for.")
         lines += [f"Note: {warning}." for warning in cart["warnings"]]
+        if is_busy(now()):
+            lines.append("Note: it is a busy hour, so it may take a little longer.")
         lines.append("Reply yes to place it, or tell me what to change.")
         return "\n".join(lines)
 

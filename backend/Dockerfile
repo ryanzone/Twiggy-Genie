@@ -26,4 +26,4 @@ USER app
 ENV PATH="/app/.venv/bin:$PATH" PORT=8000 WEB_DIR=/app/web
 
 # On every start: bring the database up to date, load the data, serve.
-CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers"]

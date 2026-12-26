@@ -13,8 +13,9 @@ import MenuPage from "./components/MenuPage";
 import Nav from "./components/Nav";
 import Orders from "./components/Orders";
 import Preferences from "./components/Preferences";
+import { rubberBand } from "./components/rubberBand";
 import { remember } from "./components/remember";
-import { sound } from "./components/sounds";
+import { clickSounds } from "./components/sounds";
 import SoundSwitch from "./components/SoundSwitch";
 import StartScreen from "./components/StartScreen";
 import ThemeSwitch from "./components/ThemeSwitch";
@@ -29,11 +30,9 @@ export default function Home() {
   const [restaurant, setRestaurant] = useState(null); // whose menu to show
   const [editing, setEditing] = useState(false);
 
-  // Every change of page goes through here, so it can be heard.
-  const go = useCallback((next) => {
-    sound("page");
-    setPage(next);
-  }, []);
+  const go = useCallback((next) => setPage(next), []);
+  useEffect(() => clickSounds(), []);
+  useEffect(() => rubberBand(), []);
 
   const loadProfile = useCallback(async () => {
     const next = await (await api("/api/profile")).json();
@@ -67,7 +66,7 @@ export default function Home() {
         {/* The chat page has its own button next to the text box. */}
         {page !== "genie" && (
           <button type="button" className="quiet icon" aria-label="Preferences" title="Preferences"
-                  onClick={() => { sound("tap"); setEditing(true); }}><Sliders /></button>
+                  onClick={() => setEditing(true)}><Sliders /></button>
         )}
         <SoundSwitch />
         <ThemeSwitch />
@@ -75,7 +74,7 @@ export default function Home() {
       </header>
       {/* The chat stays on the page when hidden, so the conversation is not lost. */}
       <Chat hidden={page !== "genie"} profile={profile} onProfileChange={loadProfile}
-            onPreferences={() => { sound("tap"); setEditing(true); }} />
+            onPreferences={() => setEditing(true)} />
       {page === "explore" && (
         <Explore city={profile.city} onPick={(id) => { setRestaurant(id); go("menu"); }} />
       )}

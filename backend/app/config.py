@@ -74,3 +74,10 @@ LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE") or 0)
 
 # Speech to text on the mic button. Empty means the browser does it instead.
 WHISPER_API_KEY = os.getenv("GROQ_WHISPER_API_KEY") or ""
+
+# How many proxies in front of the app add the caller to X-Forwarded-For. 0 means none:
+# the header is then ignored, because anyone can write whatever they like in it.
+TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS") or 0)
+
+# Weather on the chat screen and in suggestions. Set WEATHER=off to never call out.
+WEATHER_ON = (os.getenv("WEATHER") or "on").lower() != "off"

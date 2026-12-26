@@ -1,4 +1,8 @@
 // Talking to the FastAPI server.
+import { sound } from "./components/sounds";
+
+// These are questions for you, not failures.
+const WARNINGS = ["other_restaurant", "cart_not_empty", "large_order"];
 
 export const getToken = () => sessionStorage.getItem("token");
 export const saveToken = (token) => sessionStorage.setItem("token", token);
@@ -21,6 +25,7 @@ export async function api(path, options = {}) {
     const detail = Array.isArray(body.detail) ? body.detail[0].msg : body.detail;
     const error = new Error(detail || `request failed (${response.status})`);
     error.code = body.code;
+    sound(WARNINGS.includes(body.code) ? "warn" : "error");
     throw error;
   }
   return response;

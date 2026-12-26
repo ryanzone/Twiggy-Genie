@@ -23,7 +23,7 @@ export default function Nav({ pages, page, onPick }) {
       {spot && <span className="glider" style={spot} aria-hidden="true" />}
       {pages.map(([key, label]) => (
         <button key={key} type="button" aria-current={page === key ? "page" : undefined}
-                onClick={() => onPick(key)}>{label}</button>
+                data-sound="page" onClick={() => onPick(key)}>{label}</button>
       ))}
     </nav>
   );

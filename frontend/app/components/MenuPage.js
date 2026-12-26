@@ -1,18 +1,12 @@
 // One restaurant's menu. Portion buttons show how many your budget covers.
 import { useState } from "react";
 import { api } from "../api";
+import { foodArt } from "./foodArt";
 import Skeleton from "./Skeleton";
 import { sound } from "./sounds";
 import { useData } from "./useData";
 
 const MOST_PORTIONS = 4;
-// The picture on each card: a leaf, an egg or a drumstick.
-const ART = {
-  veg: "M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 20l8-8",
-  egg: "M12 3c3.5 0 7 6 7 10.5a7 7 0 0 1-14 0C5 9 8.5 3 12 3z",
-  nonveg: "M15 4a5 5 0 0 1 0 10c-2 0-3 0-4 1l-2 2a2 2 0 1 1-2 2 2 2 0 1 1-2-2 2 2 0 0 1 2 0l2-2c1-1 1-2 1-4a5 5 0 0 1 5-7z",
-};
-
 export default function MenuPage({ restaurantId, budget, onExplore, onCart }) {
   const { data: menu, error, loading } = useData(
     restaurantId && `/api/restaurants/${restaurantId}/menu`);
@@ -57,14 +51,14 @@ export default function MenuPage({ restaurantId, budget, onExplore, onCart }) {
                placeholder="Search this menu" />
       )}
       {clash && (
-        <p className="banner">
+        <p className="banner toast">
           Your cart has dishes from another restaurant
           <button type="button" className="primary" onClick={() => add(clash.dish, clash.quantity, true)}>
             Empty it and add
           </button>
         </p>
       )}
-      {note && <p className="banner" role="status">{note}
+      {note && <p key={note} className="banner toast" role="status">{note}
         <button type="button" className="quiet" onClick={onCart}>See cart</button></p>}
       {/* One long card for each dish. Green means you can order it, red means you cannot. */}
       <ul className="carte">
@@ -75,10 +69,7 @@ export default function MenuPage({ restaurantId, budget, onExplore, onCart }) {
           return (
             <li key={dish.id} data-open={!dish.blocked_reason} data-type={dish.veg_type}>
               <span className="tile">
-                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.3"
-                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={ART[dish.veg_type]} />
-                </svg>
+                {foodArt(dish.name) && <img src={foodArt(dish.name)} alt="" width="80" height="80" loading="lazy" />}
               </span>
               <div className="about">
                 <strong>{dish.name}</strong>
@@ -99,7 +90,7 @@ export default function MenuPage({ restaurantId, budget, onExplore, onCart }) {
                                 onClick={() => setPortions({ ...portions, [dish.id]: n })}>{n}</button>
                       ))}
                     </div>
-                    <button type="button" className="primary" aria-label={`Add ${dish.name}`}
+                    <button type="button" className="primary" data-sound="none" aria-label={`Add ${dish.name}`}
                             onClick={() => add(dish, chosen)}>Add</button>
                   </>
                 )}

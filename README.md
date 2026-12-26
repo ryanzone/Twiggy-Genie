@@ -3,11 +3,15 @@
 A food-delivery backend (Twiggy) exposed through a remote MCP server, plus Genie, a
 web chat agent that uses the same tools.
 
+- Order by typing, speaking or tapping, in English or ten other Indian languages and mixes.
+- Allergies, diet, budget and the "yes" before an order are enforced in code, not by the model.
+- Eight MCP tools over Streamable HTTP, usable from any MCP client.
+
 **Live link:** not deployed yet. Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Setup
 
-Needs [uv](https://docs.astral.sh/uv/) and Docker. All commands run in `backend/`.
+Needs [uv](https://docs.astral.sh/uv/), [Node](https://nodejs.org) 24 and Docker.
 
 ```powershell
 cd backend
@@ -19,7 +23,24 @@ uv run python -m scripts.seed
 uv run pytest
 ```
 
+Then build the web page, from `backend/`:
+
+```powershell
+npm --prefix ../frontend install
+```
+
+```powershell
+npm --prefix ../frontend run build
+```
+
 Without Docker, leave `DATABASE_URL` out of `.env` to use a local SQLite file.
+
+Keys in `backend/.env` (never committed):
+
+| Key | Used for | Needed |
+|---|---|---|
+| `GEMINI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY` | the chat agent | one of them, for chat |
+| `GROQ_WHISPER_API_KEY` | the microphone button | no; the browser's recognition is used without it |
 
 ## Run the server
 
@@ -61,6 +82,13 @@ Send the token as `Authorization: Bearer <token>`.
 | `GET /api/orders/events` | bearer | live status changes (SSE); ends when nothing is on the way |
 | `POST /api/orders/{id}/cancel` | bearer | only while `PLACED` or `ACCEPTED` |
 | `POST /api/orders/{id}/advance` | bearer | simulator: move your order one step |
+| `POST /api/orders/{id}/reorder` | bearer | fill the cart from a past order; `?replace=true` swaps a non-empty cart |
+| `POST /api/chat` | bearer | one message in, a stream of events out (SSE) |
+| `POST /api/chat/reset` | bearer | start a new conversation |
+| `POST /api/transcribe` | bearer | a recording (webm, ogg, mp4 or wav, up to 2 MB) to text; `?language=` |
+
+Limits per minute: 60 sign-ups or eval tokens and 10 log-in tries per address; 20 chat
+messages and 10 recordings per user. Over the limit returns 429 with `Retry-After`.
 
 ## Commerce rules
 
@@ -113,43 +141,66 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transpo
 
 ## Web page (Next.js)
 
-The page lives in `frontend/`. Build it once and FastAPI serves it at <http://localhost:8000>
+The page lives in `frontend/` and FastAPI serves the build at <http://localhost:8000>
 (restart the server after the first build). Without a build, a plain fallback page is served.
+While editing it, `npm --prefix frontend run dev` serves it at <http://localhost:3000> and
+passes `/api` calls to port 8000.
 
-```powershell
-npm --prefix frontend install
-```
+| Page | What it does |
+|---|---|
+| Start | a 3D menu card (three.js) that opens to guest, sign-up or log-in |
+| Genie | the chat: starter questions, dish buttons, live order card, cart and tool calls |
+| Explore | restaurants in your city, with dish search |
+| Menu | each dish, whether you can order it, and how many your budget covers |
+| Orders | live status, cancel, and "Order again" |
+| Cart | change quantities; the bill waits in the corner until you open it and say yes |
+| MCP | the `/mcp` link and a ready-made client command |
 
-```powershell
-npm --prefix frontend run build
-```
-
-While editing the page, `npm --prefix frontend run dev` serves it at <http://localhost:3000>
-and passes `/api` calls to port 8000.
+Preferences (diet, allergies, budget, city, address) are reachable from every page. There
+are light, dark and system themes, sound effects with a mute button, and a phone layout.
 
 ## Genie, the chat agent
 
-Open <http://localhost:8000>, start as a guest or log in, and type what you want.
+Open <http://localhost:8000>, start as a guest or log in, and ask.
 
-Put one key in `backend/.env`: a [Groq key](https://console.groq.com/keys) as
-`GROQ_API_KEY`, a [Gemini key](https://aistudio.google.com/apikey) as
-`GEMINI_API_KEY`, or an [OpenRouter key](https://openrouter.ai/keys) as `OPENROUTER_API_KEY`.
-With several, chat uses Gemini first, then Groq; evals use Groq. All have free-tier limits; OpenRouter allows 50 free
-requests a day without purchased credits (one order takes about 5). `LLM_BASE_URL`,
-`LLM_API_KEY` and `LLM_MODELS` switch to another OpenAI-compatible provider.
+With several keys, chat uses Gemini first, then Groq; evals use Groq. All have free-tier
+limits; OpenRouter allows 50 free requests a day without purchased credits (one order takes
+about 5). `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODELS` switch to another
+OpenAI-compatible provider. Keys come from [Gemini](https://aistudio.google.com/apikey),
+[Groq](https://console.groq.com/keys) or [OpenRouter](https://openrouter.ai/keys).
 
-The agent is an MCP client of this app's own `/mcp`. What code decides, not the model:
+The agent is an MCP client of this app's own `/mcp`. What it does:
+
+- **A wish** ("I want egg food", "suggest a dinner") gets up to three dishes as buttons, with
+  a quantity your budget allows. A tap adds the dish and shows the bill.
+- **A command** ("order two masala dosas", "I'll have the biryani") goes straight to the bill.
+- **"Order my usual"** repeats your most frequent past order (a tie goes to the newest).
+
+What code decides, not the model:
 
 - **Placing an order.** The model has no `place_order` tool and never sees a
   confirmation id. Only a plain "yes" after a preview places it (twice above ₹2,000).
 - **The preview** is written by code from the real cart, and shown even if the model
   changes the cart and forgets to ask for it.
+- **Buttons** are built from dishes the model actually looked up; made-up ids are dropped.
+  While you are still choosing, the model cannot add to the cart.
+- **Emptying a cart** with another restaurant's food needs your tap.
 - **Ask or act.** "something nice", or "make it two" with nothing chosen, gets one
   question without calling the model.
 - **Stated restrictions.** "no peanuts" or "I am vegetarian" is saved to the profile
   first, so the guardrails enforce it. Chat can tighten a profile, never loosen it.
 
-Conversations are kept in memory and are lost when the server restarts.
+## Languages and voice
+
+- Reply languages: English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada,
+  Marathi, Tamil and Telugu. Messages written by code are translated by the model, with the
+  English underneath. Page labels stay in English.
+- Yes, no and common allergy phrases in these languages are checked in code. The word lists
+  are not complete and no native speaker has reviewed them.
+- The microphone records up to 30 seconds and sends it to Groq Whisper. Without a key, or if
+  that fails, the browser's own recognition is used (Chrome sends audio to Google). It only
+  fills the text box; you still press Send.
+- Read-aloud uses the voices installed on your device, so some Indian languages may have none.
 
 ## Eval results
 
@@ -168,8 +219,10 @@ a question once with "You choose". [The judge](backend/evals/judge.py) reads the
 dataset's own fields, separately from the guardrails. Tool calls are the ones shown
 in the chat trace.
 
-**Status: partial**, limited by free-tier quotas. Latency includes waiting out Groq's
-per-minute token limit.
+**Status: partial.** 13 of the 40 intents have been run (at least 25 are required), limited by
+free-tier quotas. These results were recorded before the dish buttons changed how Genie answers
+a plain wish, so they need running again. Latency includes waiting out Groq's per-minute token
+limit.
 Intent 5 fails because its city (Pune) has no paneer biryani. The agent said so, but the
 judge still expects a large order; it is left as is.
 
@@ -209,8 +262,8 @@ Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-25.
 1. At [neon.com](https://neon.com), create a project (Singapore region) and copy its
    connection string.
 2. At [render.com](https://render.com), choose **New > Blueprint** and pick this repository.
-3. When asked, set `DATABASE_URL` to the Neon string and `GROQ_API_KEY` (or
-   `OPENROUTER_API_KEY`) to your key.
+3. When asked, set `DATABASE_URL` to the Neon string and one chat key (`GEMINI_API_KEY`,
+   `GROQ_API_KEY` or `OPENROUTER_API_KEY`). `GROQ_WHISPER_API_KEY` is optional.
 4. Open `https://<your-service>.onrender.com/health`, then put the link at the top here.
 
 The free service sleeps after 15 idle minutes; the first visit then takes about a minute.
@@ -234,17 +287,24 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 
 ## Feature status
 
-| Phase | Feature | Status |
-|---|---|---|
-| 1 | Scaffold, database schema, migration, dataset import, seed | Done |
-| 2 | Auth, profile, `/api/eval/token` | Done |
-| 3 | Commerce API and order lifecycle | Done |
-| 4 | Guardrails | Done |
-| 5 | MCP server | Done |
-| 6 | Genie agent and chat UI (streaming, tool trace, cart panel) | Done |
-| 7 | Evals | Script done; 9 of the required 25 intents run |
-| 8 | Deploy and docs | Docs and deploy files done; not deployed yet |
-| G3 | Live order tracking in the chat | Done |
+| Area | Status |
+|---|---|
+| Database, dataset import, auth, eval token | Done |
+| Commerce API, order lifecycle, guardrails | Done |
+| MCP server (8 tools) | Done |
+| Genie agent with streaming and tool trace (G1) | Done |
+| "Order my usual" preference memory (G2) | Done |
+| Live order tracking (G3) | Done |
+| Voice, mixed languages, time-of-day suggestions | Done; voice and translations not fully checked |
+| Evals | 13 of at least 25 run |
+| Deploy | Files ready; not deployed; Docker image not tested with the latest changes |
+
+## Known limits
+
+- Conversations and rate-limit counts live in memory, so a restart forgets them.
+- Behind a proxy, set `TRUSTED_PROXY_HOPS` (1 in `render.yaml`, not yet checked on a live
+  service), or all callers share the per-address limits.
+- There are no automated tests for the web page.
 
 ## Dataset notes
 
@@ -252,17 +312,6 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 - `spice_level` runs 0 to 5 in the data (its README says 1 to 5).
 - Some restaurant descriptions contain prompt injections. They are stored as they
   are and cleaned by the guardrails whenever the API returns them.
-
-## Pages, languages and voice
-
-- Pages: Genie (chat), Explore, Menu, Orders, Cart, MCP link, and a Preferences box (diet, allergies, budget, city, address).
-- Menu shows how many portions of a dish the budget covers.
-- Reply language: English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada, Marathi, Tamil, Telugu.
-  Messages written by code are translated by the model and the English stays underneath.
-  Yes, no and common allergy phrases in these languages are checked in code; the lists are not complete and no native speaker has reviewed them.
-  Page labels stay in English.
-- Read-aloud uses the browser's voices. The mic button records up to 30 seconds and sends it to Groq Whisper (`POST /api/transcribe`); without a key, or if that fails, the browser's own recognition is used (Chrome sends audio to Google). Dictation only fills the text box.
-- MCP: Streamable HTTP at `/mcp` with `Authorization: Bearer <token>`; the MCP page shows the link.
 
 ## AI usage log
 
@@ -283,6 +332,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-25 | Flipping menu-card start screen, budget slider, checkout bill book | Wrote all of it | Idea and direction |
 | 2026-12-25 | Menu and bill covers redrawn in three.js | Wrote all of it | Asked for three.js |
 | 2026-12-25 | Logo artwork on the covers, header and tab icon | Wired it in | Provided the artwork (`frontend/assets/`) |
+| 2026-12-25 | Pages, preferences, languages, voice, portions, MCP page, 3D hardback menu on a table | Wrote all of it | Wrote the feature list |
 | 2026-12-25 | Genie artwork in chat, phone layout, page transitions, delivery card, corner bill, Explore cards, sound effects (engine and sounds from [React Bits Sound Lab](https://reactbits.dev/tools/sound-lab), in `frontend/app/components/sounds/`) | Wrote the app code | Drew the genie and gave the feature list |
 | 2026-12-25 | Marble start screen, deeper 3D menu, paper grain, top navbar on phones, rounded drop-downs | Wrote the code | Gave the feature list |
 | 2026-12-25 | Terrazzo start screen (replaces marble); inside pages restyled after printed menus (cream paper, kraft, ink, wood) | Wrote the code and textures | Chose the reference photos |
@@ -298,4 +348,10 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-25 | Per-minute limits on sign-up, log-in and chat; read-aloud speaks the dish choices and warns when the device has no voice | Wrote code and tests | Asked for the fixes |
 | 2026-12-25 | New palettes: leather and saffron (light), olive diner (dark) | Wrote the code | Chose the palettes |
 | 2026-12-25 | Mic button uses Groq Whisper (`GROQ_WHISPER_API_KEY`), browser recognition as fallback | Wrote code and tests | Chose the service and made the key |
-| 2026-12-25 | Pages, preferences, languages, voice, portions, MCP page, 3D hardback menu on a table | Wrote all of it | Wrote the feature list |
+| 2026-12-25 | README brought up to date | Wrote it | Asked for it |
+| 2026-12-26 | Fixed a rate-limit bypass through a faked forwarded address; updated ARCHITECTURE.md | Wrote code, tests and text | Asked for it |
+| 2026-12-26 | Dish illustrations (`frontend/assets/food/`) on the menu cards | Drew them and wired them in | Gave the dish list |
+| 2026-12-26 | Cuisine illustrations (`frontend/assets/cuisine/`) on the Explore cards | Drew them and wired them in | Asked for them |
+| 2026-12-26 | Meal time, weather (Open-Meteo) and busy-hour note; click, warning and error sounds; slide-down, tick, bounce and shuffle animations; over-budget warning before ordering | Wrote code and tests | Gave the list |
+| 2026-12-26 | Elastic budget slider, edge rubber band on pages, fade-out ticks, in and out transitions for Preferences and Details | Wrote the code | Asked for the effects |
+| 2026-12-26 | Fixed Genie saying there was no order: order-status questions are answered from the tracking tool, and the model is told the latest order number | Wrote code and tests | Reported the bug |

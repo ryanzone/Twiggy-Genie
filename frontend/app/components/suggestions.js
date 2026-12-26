@@ -14,7 +14,9 @@ const DIETS = { veg: "veg ", jain: "Jain ", eggetarian: "", nonveg: "" };
 // A random few, in a random order.
 const pick = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
 
-export function suggestions(profile, hour) {
+const WEATHER = { rain: ["idli", "dosa", "noodles", "pav bhaji"], hot: ["salad", "fruit custard", "rasmalai"] };
+
+export function suggestions(profile, hour, feel) {
   const [, meal, dishes] = MEALS.findLast(([from]) => hour >= from);
   const diet = DIETS[profile.diet] ?? "";
   const extra = profile.diet === "nonveg" ? NONVEG : profile.diet === "eggetarian" ? ["egg"] : [];
@@ -26,9 +28,16 @@ export function suggestions(profile, hour) {
   const Capital = (text) => text[0].toUpperCase() + text.slice(1);
   const when = meal === "snack" ? "a snack" : meal;
   // `label` is what the button says; `ask` is the full question Genie gets.
-  return [
+  const [forWeather] = pick(WEATHER[feel] ?? [], 1);
+  const chips = [
     { label: `${Capital(first)} for ${when}`, ask: `Suggest 3 ${diet}${first} dishes for ${when}${money}${without}` },
     { label: `${Capital(cuisine)}${money}`, ask: `Recommend 3 ${diet}${cuisine} dishes${money}${without}` },
     { label: `${Capital(second)} in 30 minutes`, ask: `What should I eat? 3 ${diet}${second} ideas within 30 minutes${without}` },
   ];
+  if (forWeather) {
+    const why = feel === "rain" ? "a rainy day" : "a hot day";
+    chips[1] = { label: `${Capital(forWeather)} for ${why}`,
+                 ask: `Suggest 3 ${diet}${forWeather} dishes for ${why}${money}${without}` };
+  }
+  return chips;
 }

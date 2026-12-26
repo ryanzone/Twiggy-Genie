@@ -8,11 +8,13 @@ server runs in production.
 
 ```mermaid
 flowchart LR
-  browser[Chat page] -->|"POST /api/chat (SSE)"| chat[Chat route]
+  browser[Web page] -->|"POST /api/chat (SSE)"| chat[Chat route]
+  browser -->|/api/...| routes[REST routes]
+  browser -->|"POST /api/transcribe"| speech[Speech route]
+  speech --> whisper[(Groq Whisper)]
   client[Any MCP client] -->|"/mcp + bearer token"| mcp[MCP server: 8 tools]
-  rest[REST client] -->|/api/...| routes[REST routes]
   chat --> agent[Genie agent<br/>order state machine]
-  agent <-->|OpenAI format| llm[(LLM on OpenRouter)]
+  agent <-->|OpenAI format| llm[(LLM: Gemini, Groq<br/>or OpenRouter)]
   agent -->|MCP client, in memory| mcp
   mcp --> services[Services:<br/>search, cart, orders, confirmations]
   routes --> services
@@ -23,9 +25,28 @@ flowchart LR
 
 The rule behind the layout: **MCP and REST call the same services, and the services call
 the guardrails.** There is no second path to an order that could skip a rule. The agent
-has no database access to carts or orders; it goes through MCP like any outside client.
-(Two exceptions live in the chat route: it saves restrictions the user states, such as
-"no peanuts", to the profile before the agent runs.)
+reaches the cart and orders through MCP like any outside client, with two exceptions in the
+chat route, both run before the agent:
+
+- restrictions the user states, such as "no peanuts", are saved to the profile;
+- "order my usual" refills the cart with the same service the "Order again" button uses,
+  which checks that the restaurant is open, in your city, and every dish safe for you.
+
+## Choosing, then ordering
+
+Code sorts each message into one of two kinds:
+
+| Message | What the model may do | What the user sees |
+|---|---|---|
+| A wish: "I want egg food" | search and read menus; `show_choices` | up to three dish buttons with quantities |
+| A command: "order two dosas" | also `add_to_cart`, `preview_order` | the bill |
+
+`show_choices` is not an MCP tool: the app answers it itself and builds buttons only from
+dishes the model looked up. A tapped button adds the dish and shows the bill with no model
+call. If the cart holds another restaurant's food, the app asks before emptying it.
+
+The split is a keyword rule, so it can guess wrong. A wrong guess costs one extra tap,
+never an unwanted order.
 
 ## Placing an order
 
@@ -35,7 +56,7 @@ sequenceDiagram
   participant A as Genie (code)
   participant M as LLM
   participant T as MCP tools
-  U->>A: "something spicy under 300"
+  U->>A: "order something spicy under 300"
   loop until the model is done
     A->>M: messages and tools (no place_order)
     M-->>A: tool calls
@@ -93,20 +114,34 @@ Layer 1 is pattern matching and can be beaten. Layers 2 and 3 do not depend on i
 |---|---|---|
 | Stateless MCP | restarts lose no sessions; each request proves who it is | no server-initiated messages |
 | Chat memory in the process | simple, no extra table | lost on restart; one instance only |
+| Rate limits in the process | no extra service to run | reset on restart; one instance only |
 | Agent is an in-memory MCP client | same protocol and checks as outsiders, no URL to configure | some overhead per turn |
-| Free LLM models | no money to spend | 50 requests a day, sometimes busy |
+| Free LLM and speech tiers | no money to spend | daily limits, sometimes busy |
+| Read-aloud in the browser | free, no key | voices depend on the device |
 | Budget warns, does not block | the brief asks to flag it | a user can approve an over-budget cart |
 | Straight-line distance at 25 km/h | no map service | ETAs are estimates |
 | Orders only from your own city | cross-city delivery makes no sense | stricter than the brief |
 | `open_hours` not enforced | avoids results that change with the time of day | only `is_open` blocks orders |
 
+## Rate limits
+
+Per minute: 60 sign-ups or eval tokens and 10 log-in tries per address; 20 chat messages
+and 10 recordings per user.
+
+An address is only as good as where it is read from. `X-Forwarded-For` can be written by
+the caller, so it is ignored unless `TRUSTED_PROXY_HOPS` says how many proxies sit in front.
+The app then counts that many entries from the right, which the proxies added themselves.
+The value of 1 for Render is not yet checked against the live service. If Render adds more
+than one entry, callers would share a limit: stricter than intended, but not bypassable.
+Check after deploying, by logging the header once.
+
 ## Known gaps
 
-- `POST /api/eval/token` needs no auth (the contract requires it), so anyone can create
-  users and use up the shared model quota.
-- No rate limit on signup, login or chat.
+- `POST /api/eval/token` needs no auth (the contract requires it). The limit slows, but does
+  not stop, someone creating users and spending the shared model quota.
 - `POST /api/orders/{id}/advance` lets a user move their own order (a simulator control).
 - Allergens outside the dataset's seven are only matched against dish names.
+- Recordings and, in some browsers, read speech go to a third party (Groq or the browser maker).
 
 ## Deployment
 

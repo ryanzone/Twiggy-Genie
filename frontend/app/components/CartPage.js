@@ -4,6 +4,7 @@ import { api } from "../api";
 import BillBook from "./BillBook";
 import BillDock from "./BillDock";
 import Skeleton from "./Skeleton";
+import { showCheck } from "./check";
 import { sound } from "./sounds";
 import { useData } from "./useData";
 
@@ -21,7 +22,6 @@ export default function CartPage({ onPlaced, onExplore }) {
       await work();
     } catch (failure) {
       setNote(failure.message);
-      sound("no");
     }
     setBusy("");
   }
@@ -37,8 +37,9 @@ export default function CartPage({ onPlaced, onExplore }) {
   });
   const checkout = () => run("Preparing your bill", async () => {
     setAgreed(false);
-    sound("bill");
-    setPreview(await (await api("/api/orders/preview", { method: "POST" })).json());
+    const quote = await (await api("/api/orders/preview", { method: "POST" })).json();
+    sound(quote.cart.over_budget ? "warn" : "bill");
+    setPreview(quote);
   });
 
   function yes() {
@@ -50,6 +51,7 @@ export default function CartPage({ onPlaced, onExplore }) {
       await api("/api/orders", { method: "POST",
         body: JSON.stringify({ confirmation_id: confirmation, confirm_large_order: large }) });
       sound("placed");
+      showCheck("Order placed");
       onPlaced();
     });
   }
@@ -92,7 +94,7 @@ export default function CartPage({ onPlaced, onExplore }) {
         </>
       )}
       {/* The quote is asked for only when the bill is opened, so it cannot go stale in the corner. */}
-      {!preview && cart?.items.length > 0 && <BillDock total={cart.total} disabled={!!busy} onOpen={checkout} />}
+      {!preview && cart?.items.length > 0 && <BillDock total={cart.total} over={cart.over_budget} disabled={!!busy} onOpen={checkout} />}
       {preview && (
         <BillBook cart={preview.cart} onYes={yes} onNo={() => setPreview(null)} onClose={() => setPreview(null)}
                   said={`Delivering to ${preview.address}.` + (agreed

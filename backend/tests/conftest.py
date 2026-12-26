@@ -11,6 +11,7 @@ os.environ["LLM_API_KEY"] = ""
 os.environ["GROQ_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["GROQ_WHISPER_API_KEY"] = ""
+os.environ["WEATHER"] = "off"  # tests must not call the weather service
 
 import pytest
 from fastapi.testclient import TestClient

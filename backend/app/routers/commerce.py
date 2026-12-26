@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
 
+from app.conditions import conditions
 from app.deps import CurrentUser, SessionDep
 from app.schemas.commerce import (
     CartChange,
@@ -28,6 +29,12 @@ router = APIRouter(prefix="/api")
 
 
 # Search.
+@router.get("/conditions")
+async def right_now(user: CurrentUser) -> dict:
+    """Meal time, weather and busy hours where you are."""
+    return await conditions(user.city)
+
+
 @router.get("/restaurants")
 def search_restaurants(filters: Annotated[SearchFilters, Query()], user: CurrentUser,
                        session: SessionDep) -> list[RestaurantSummary]:

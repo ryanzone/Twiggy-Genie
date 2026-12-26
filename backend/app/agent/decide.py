@@ -82,6 +82,20 @@ def wants_usual(text: str) -> bool:
                      text.lower()) is not None
 
 
+# "When is it coming?" in the ways people ask it.
+_STATUS = re.compile(
+    r"\bwhen (?:is|will|does) (?:it|my (?:order|food))\b|"
+    r"\bwhere(?:'s| is)? (?:it|my (?:order|food)|the (?:order|food))\b|"
+    r"\bhow (?:much )?long (?:more|until|till|left|for my)\b|"
+    r"\b(?:order status|status of my order|track (?:it|my order|the order))\b|"
+    r"\bis (?:it|my (?:order|food)) (?:coming|on the way|here)\b|"
+    r"\b(?:kab aayega|kab aaega|kitni der)\b")
+
+
+def asks_order_status(text: str) -> bool:
+    return _STATUS.search(text.lower().replace("\u2019", "'")) is not None
+
+
 # Too unclear to act on?
 def is_vague(text: str) -> bool:
     words = _plain(text).replace(",", " ").split()

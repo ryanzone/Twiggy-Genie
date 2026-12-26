@@ -4,6 +4,7 @@ import badge from "../../assets/twiggy-animated.svg";
 import { api, readEvents } from "../api";
 import BillBook from "./BillBook";
 import BillDock from "./BillDock";
+import { showCheck } from "./check";
 import Cart from "./Cart";
 import Choices from "./Choices";
 import { Mic, ReadAloud, Shuffle, Sliders, Stop } from "./Icons";
@@ -26,10 +27,11 @@ const DOING = {
 
 export default function Chat({ hidden, profile, onProfileChange, onPreferences }) {
   const [shuffles, setShuffles] = useState(0);
+  const [now, setNow] = useState(null); // meal time, weather and busy hours
   // New ideas when you shuffle or change your preferences, not on every redraw.
   const prompts = useMemo(
-    () => suggestions(profile, new Date().getHours()),
-    [profile.diet, profile.budget, profile.allergens.join(), shuffles]);
+    () => suggestions(profile, new Date().getHours(), now?.weather?.feel),
+    [profile.diet, profile.budget, profile.allergens.join(), shuffles, now?.weather?.feel]);
   const [doing, setDoing] = useState("");
   const [options, setOptions] = useState([]); // dishes shown as buttons
   const [clash, setClash] = useState(null); // a dish waiting for "empty my cart first"
@@ -62,6 +64,10 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
     [],
   );
   const watchOrders = useOrderTracking(announce, follow);
+
+  useEffect(() => {
+    if (!hidden) api("/api/conditions").then((r) => r.json()).then(setNow).catch(() => {});
+  }, [hidden, profile.city]);
 
   // Also runs when you come back: the cart may have changed on another page.
   useEffect(() => {
@@ -113,7 +119,10 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
           setCalls((all) => [...all, call]);
         } else if (event.type === "tool_result") {
           // The result belongs to the newest call.
-          if (event.ok && event.name === "place_order") sound("placed");
+          if (event.ok && event.name === "place_order") {
+            sound("placed");
+            showCheck("Order placed");
+          }
           if (event.ok && event.name === "add_to_cart") sound("add");
           setCalls((all) => [...all.slice(0, -1),
             { ...all[all.length - 1], ok: event.ok, result: event.result }]);
@@ -123,6 +132,7 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
           setOptions(event.options);
           offered = readChoices(event.options);
         } else if (event.type === "cart") {
+          if (event.cart.over_budget) sound("warn");
           setCart(event.cart);
         } else if (event.type === "notice") {
           // Notices go above the reply they belong to.
@@ -166,19 +176,26 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
             <div className="empty">
               <img className="hello-badge" src={badge.src} alt="" width="128" height="128" />
               <h1>What are you hungry for?</h1>
+              {now && (
+                <p className="muted now">
+                  {now.meal[0].toUpperCase() + now.meal.slice(1)} time
+                  {now.weather && ` · ${now.weather.degrees}°C, ${now.weather.feel} in ${profile.city}`}
+                  {now.busy && " · busy hour, delivery may take longer"}
+                </p>
+              )}
               <div className="prompts">
                 {hasUsual && (
                   <button type="button" className="primary" disabled={busy}
                           onClick={() => say("Order my usual")}>My usual</button>
                 )}
-                {prompts.map(({ label, ask }) => (
-                  <button key={ask} type="button" className="quiet" disabled={busy} title={ask}
+                {prompts.map(({ label, ask }, i) => (
+                  <button key={`${shuffles}-${ask}`} style={{ "--i": i }} type="button" className="quiet deal" disabled={busy} title={ask}
                           onClick={() => say(ask)}>
                     {label}
                   </button>
                 ))}
-                <button type="button" className="quiet shuffle" onClick={() => { sound("tap"); setShuffles(shuffles + 1); }}>
-                  <Shuffle /> Shuffle
+                <button type="button" className="quiet shuffle" data-sound="shuffle" onClick={() => setShuffles(shuffles + 1)}>
+                  <span key={shuffles} className={shuffles ? "spin" : undefined}><Shuffle /></span> Shuffle
                 </button>
               </div>
             </div>
@@ -239,7 +256,7 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
                  autoComplete="off" maxLength={1000} disabled={busy}
                  placeholder={dictation.listening ? "Listening… press stop when done"
                    : dictation.busy ? "Writing down what you said…" : "Ask for a dish, a budget or a delivery time"} />
-          <button className="primary" disabled={busy}>Send</button>
+          <button className="primary" data-sound="none" disabled={busy}>Send</button>
         </form>
       </section>
       {side && (
@@ -259,7 +276,8 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
         </aside>
       )}
       {confirm && !book && cart?.items?.length > 0 && (
-        <BillDock total={cart.total} disabled={busy} onOpen={() => setBook(true)} />
+        <BillDock total={cart.total} over={cart.over_budget} disabled={busy}
+                  onOpen={() => { sound(cart.over_budget ? "warn" : "bill"); setBook(true); }} />
       )}
       {book && (
         <BillBook cart={cart} said={messages.findLast((m) => m.who === "genie")?.text}

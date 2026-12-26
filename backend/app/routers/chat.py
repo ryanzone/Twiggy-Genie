@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app import conditions
 from app.agent import decide
 from app.agent.genie import MOST_PORTIONS, Conversation, Turn
 from app.agent.llm import LLMError
@@ -64,6 +65,13 @@ def save_stated_restrictions(session: Session, user: User, text: str) -> list[st
     return notices
 
 
+# The order a person means by "my order": one still on its way, else the newest.
+def latest_order(session: Session, user: User):
+    past = orders.list_orders(session, user)  # newest first
+    active = [o for o in past if o.status not in ("DELIVERED", "CANCELLED")]
+    return (active or past or [None])[0]
+
+
 # "Order my usual": fill the cart from a past order. Returns what stopped it, if anything.
 def fill_usual(session: Session, user: User, replace: bool) -> tuple[str, bool]:
     order_id = orders.usual_order(session, user)
@@ -87,6 +95,10 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
         raise HTTPException(503, "the chat assistant has no model key configured")
     app.state.limiter.check(("chat", user.id), CHATS)
     notices = save_stated_restrictions(session, user, data.message)
+    city = user.city  # read now: the database session closes before the turn ends
+    order = latest_order(session, user)
+    order_id = order.id if order else None
+    order_note = f"The user's latest order is #{order.id}, status {order.status}." if order else ""
     token = request.headers["authorization"].split(" ", 1)[1]
     conversations: dict[int, Conversation] = app.state.conversations
     conversation = conversations.setdefault(user.id, Conversation())
@@ -108,9 +120,14 @@ async def chat(data: ChatMessage, request: Request, user: CurrentUser,
         try:
             async with conversation.lock, connect(app, token) as tools:
                 conversation.language = data.language
+                conversation.latest_order = order_note
+                if decide.wants_choices(data.message):
+                    conversation.right_now = conditions.note_for_genie(await conditions.conditions(city))
                 turn = Turn(conversation, tools, app.state.llm, emit)
                 try:
-                    if usual:
+                    if data.choice is None and decide.asks_order_status(data.message):
+                        answer = await turn.status(data.message, order_id)
+                    elif usual:
                         problem, ask_to_replace = usual
                         if ask_to_replace:
                             emit({"type": "replace_cart", "body": {"replace_cart": True}})

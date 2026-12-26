@@ -220,7 +220,7 @@ def test_the_model_remembers_how_a_preview_ended(client, llm, auth, answer, expe
     say(client, auth, answer)
     llm.script = ["Sure."]
 
-    say(client, auth, "track my order")
+    say(client, auth, "cancel it")
 
     seen = llm.requests[-1][0]
     assert any(m["role"] == "assistant" and expected in (m["content"] or "") for m in seen)
@@ -335,3 +335,24 @@ def test_a_usual_that_is_no_longer_safe_is_refused(client, llm, auth):
 
     assert "I cannot repeat your usual" in reply(events)
     assert client.get("/api/cart", headers=auth).json()["items"] == []
+
+
+@pytest.mark.parametrize("question", ["when is it coming", "where is my order?", "kab aayega"])
+def test_genie_knows_about_an_order_placed_outside_the_chat(client, llm, auth, question):
+    # Placed from the cart page, so the chat never saw it.
+    client.post("/api/cart/items", headers=auth, json={"dish_id": "D1"})
+    preview = client.post("/api/orders/preview", headers=auth).json()
+    order = client.post("/api/orders", headers=auth,
+                        json={"confirmation_id": preview["confirmation_id"]}).json()
+    llm.script = []  # the answer must not depend on the model
+
+    events = say(client, auth, question)
+
+    assert f"Order #{order['id']}" in reply(events) and "minutes" in reply(events)
+    assert tool_names(events) == ["track_order"]
+
+
+def test_asking_before_any_order_says_there_is_none(client, llm, auth):
+    llm.script = []
+
+    assert "no orders yet" in reply(say(client, auth, "when is it coming"))

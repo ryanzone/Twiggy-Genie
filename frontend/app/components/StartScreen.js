@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { api, saveToken } from "../api";
+import BudgetSlider, { NO_LIMIT } from "./BudgetSlider";
 import { paintMenu } from "./covers";
 import { remembered } from "./remember";
 
@@ -12,7 +13,6 @@ const MODES = { guest: "Guest", signup: "Sign up", login: "Log in" };
 const PATHS = { guest: "/api/eval/token", signup: "/api/auth/signup", login: "/api/auth/login" };
 const BUTTONS = { guest: "Start as a new guest", signup: "Create account", login: "Log in" };
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const NO_LIMIT = 2050; // the far end of the budget slider
 
 export default function StartScreen({ onSignedIn }) {
   const [open, setOpen] = useState(false); // is the cover open?
@@ -103,12 +103,7 @@ export default function StartScreen({ onSignedIn }) {
                 </div>
                 <label>Allergies <input name="allergens" placeholder="peanut, dairy"
                                          key={saved.allergens?.join()} defaultValue={saved.allergens?.join(", ")} /></label>
-                <label className="budget">
-                  <span>Budget per order</span>
-                  <strong>{budget === NO_LIMIT ? "No limit" : `₹${budget}`}</strong>
-                  <input type="range" min="100" max={NO_LIMIT} step="50" value={budget}
-                         onChange={(e) => setBudget(Number(e.target.value))} />
-                </label>
+                <BudgetSlider value={budget} onChange={setBudget} />
               </>
             )}
             <button className="primary">{BUTTONS[mode]}</button>

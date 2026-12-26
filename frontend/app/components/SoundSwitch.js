@@ -1,6 +1,6 @@
 // The button that turns sound effects on and off.
 import { useEffect, useState } from "react";
-import { setSounds, sound, soundsOn } from "./sounds";
+import { setSounds, soundsOn } from "./sounds";
 
 export default function SoundSwitch() {
   const [on, setOn] = useState(true);
@@ -12,7 +12,6 @@ export default function SoundSwitch() {
   function toggle() {
     setSounds(!on);
     setOn(!on);
-    if (!on) sound("tap");
   }
 
   return (

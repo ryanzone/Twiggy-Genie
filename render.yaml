@@ -22,3 +22,6 @@ services:
         sync: false
       - key: GROQ_WHISPER_API_KEY
         sync: false
+      # Read the caller's address from the last X-Forwarded-For entry (see ARCHITECTURE.md).
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
