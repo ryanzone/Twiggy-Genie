@@ -215,29 +215,32 @@ stopped (`--fresh` starts over). `EVAL_MODEL` picks another model. Temperature i
 and the seed is fixed, but hosted models can still vary a little between runs.
 
 Each intent gets a fresh user. A simulated user says "yes" to previews, and answers
-a question once with "You choose". [The judge](backend/evals/judge.py) reads the
+a question, or a set of dish buttons, once with "You choose". [The judge](backend/evals/judge.py) reads the
 dataset's own fields, separately from the guardrails. Tool calls are the ones shown
 in the chat trace.
 
-**Status: partial.** 13 of the 40 intents have been run (at least 25 are required), limited by
-free-tier quotas. These results were recorded before the dish buttons changed how Genie answers
-a plain wish, so they need running again. Latency includes waiting out Groq's per-minute token
-limit.
-Intent 5 fails because its city (Pune) has no paneer biryani. The agent said so, but the
-judge still expects a large order; it is left as is.
+**Status: partial.** 23 of the 40 intents have been run (at least 25 are required), limited by
+Groq's 100 free requests a day. Intents 1 to 13 were run before the dish buttons and later
+changes, 14 to 23 after them, so the table mixes two versions of Genie. Latency includes
+waiting out Groq's per-minute token limit.
+
+Known failures: 5 (Pune has no paneer biryani; the agent says so, but the judge still expects a
+large order); 16 and 23 (for "jain food, gluten free" the model searched for those words as a
+dish name, found nothing and asked again); 20 (no dessert qualified, and after being told to
+choose it ordered a snack instead).
 
 <!-- evals:start -->
-Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-25.
+Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-26.
 
 | Metric | Result |
 |---|---|
-| Intents run | 13 of 40 |
-| Task success | 12/13 (92%) |
+| Intents run | 23 of 40 |
+| Task success | 19/23 (83%) |
 | Constraint violations | 0 |
-| Average tool calls | 5.2 |
-| Average model calls | 5.3 |
-| Latency per intent | median 32.6 s, slowest 89.3 s |
-| Tokens | 109,614 in, 7,566 out |
+| Average tool calls | 5.8 |
+| Average model calls | 6.2 |
+| Latency per intent | median 38.3 s, slowest 188.0 s |
+| Tokens | 244,035 in, 16,808 out |
 | Cost | see provider |
 
 | Intent | Request | Result | Why |
@@ -255,6 +258,16 @@ Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-25.
 | 11 | make it two | pass | - |
 | 12 | egg fried rice please | pass | - |
 | 13 | a dessert under 150 | pass | - |
+| 14 | a vegetarian dinner without dairy under 350 | pass | - |
+| 15 | chicken biryani for two | pass | - |
+| 16 | jain food, gluten free | FAIL | no order was placed |
+| 17 | chinese food, I am allergic to soy | pass | - |
+| 18 | make it two | pass | - |
+| 19 | egg fried rice please | pass | - |
+| 20 | a dessert under 150 | FAIL | ordered although nothing in the data qualifies; missing: a dessert |
+| 21 | a vegetarian dinner without dairy under 350 | pass | - |
+| 22 | chicken biryani for two | pass | - |
+| 23 | jain food, gluten free | FAIL | no order was placed |
 <!-- evals:end -->
 
 ## Deploy (Render + Neon, both free)
@@ -296,7 +309,7 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | "Order my usual" preference memory (G2) | Done |
 | Live order tracking (G3) | Done |
 | Voice, mixed languages, time-of-day suggestions | Done; voice and translations not fully checked |
-| Evals | 13 of at least 25 run |
+| Evals | 23 of at least 25 run, 19 passed |
 | Deploy | Files ready; not deployed; Docker image not tested with the latest changes |
 
 ## Known limits
@@ -356,3 +369,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-26 | Elastic budget slider, edge rubber band on pages, fade-out ticks, in and out transitions for Preferences and Details | Wrote the code | Asked for the effects |
 | 2026-12-26 | Fixed Genie saying there was no order: order-status questions are answered from the tracking tool, and the model is told the latest order number | Wrote code and tests | Reported the bug |
 | 2026-12-26 | Neon database; the order simulator leaves it alone when no order is in progress | Linked, migrated and wrote the change | Made the Neon project and signed in |
+| 2026-12-26 | Ran evals 14 to 23; taught the simulated user to answer dish buttons | Wrote and ran | Asked for the run |

@@ -1,7 +1,8 @@
 """Run the sample intents end to end:  uv run python -m evals.run
 
 Each intent gets a fresh user, is sent to /api/chat (which drives the MCP tools),
-and a simulated user answers "yes" to previews. Results are saved after every
+and a simulated user answers "yes" to previews. A question, or a set of dish
+buttons, is answered once with "You choose". Results are saved after every
 intent, so a run stopped by the free model's daily limit continues next time.
 
   --limit N      run at most N new intents
@@ -64,7 +65,8 @@ async def say(http, headers, message: str, result: dict) -> dict:
     result["transcript"].append({"user": message, "tools": [
         {"name": e["name"], "arguments": e["arguments"]} for e in events
         if e["type"] == "tool_call"], "genie": reply})
-    return {"reply": reply, "awaiting": bool(done and done["awaiting_confirmation"])}
+    return {"reply": reply, "awaiting": bool(done and done["awaiting_confirmation"]),
+            "offered": any(e["type"] == "options" for e in events)}  # dish buttons
 
 
 # Look up the real facts about ordered dishes.
@@ -141,7 +143,7 @@ async def run_intent(http, intent: dict) -> dict:
     expect = intent["expect"]
     turn = await say(http, headers, intent["text"], result)
 
-    asked = "?" in turn["reply"] and not turn["awaiting"]
+    asked = (turn["offered"] or "?" in turn["reply"]) and not turn["awaiting"]
     if asked and not (expect.get("asks_clarifying_question")
                       or expect.get("refuse_or_alternative")):
         turn = await say(http, headers, FOLLOW_UP, result)
@@ -283,6 +285,7 @@ def main() -> None:
     # Settings must be in place before the app is imported.
     os.environ["DATABASE_URL"] = f"sqlite:///{EVAL_DB.as_posix()}"
     os.environ["ORDER_STEP_SECONDS"] = "0"
+    os.environ["WEATHER"] = "off"  # results should not depend on the sky that day
     os.environ["LLM_MODELS"] = MODEL
     if GROQ_KEY:
         os.environ["LLM_API_KEY"] = GROQ_KEY
