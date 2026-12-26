@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Order, utcnow
-from app.services.orders import NEXT_STATUS, move_status
+from app.services.orders import NEXT_STATUS, move_status, orders_waiting
 
 log = logging.getLogger(__name__)
 
@@ -22,18 +22,28 @@ def advance_due_orders(session: Session, step: timedelta) -> int:
     return sum(move_status(session, order, NEXT_STATUS[order.status]) for order in due)
 
 
-# One round, with its own session.
-def _run_once(step: timedelta) -> None:
-    with SessionLocal() as session:
-        advance_due_orders(session, step)
+# One round, with its own session. Does nothing while no order is in progress.
+def run_once(step: timedelta) -> None:
+    if not orders_waiting.is_set():
+        return
+    orders_waiting.clear()  # first, so an order placed during this round sets it again
+    try:
+        with SessionLocal() as session:
+            advance_due_orders(session, step)
+            if session.scalar(select(Order.id).where(Order.status.in_(NEXT_STATUS)).limit(1)):
+                orders_waiting.set()
+    except Exception:
+        orders_waiting.set()  # try again next time
+        raise
 
 
 # Repeat forever while the app runs.
 async def run_simulator(step_seconds: int) -> None:
     step = timedelta(seconds=step_seconds)
+    orders_waiting.set()  # look once at start: a restart may have left orders half way
     while True:
         await asyncio.sleep(min(step_seconds, 5))
         try:
-            await asyncio.to_thread(_run_once, step)  # database work off the event loop
+            await asyncio.to_thread(run_once, step)  # database work off the event loop
         except Exception:  # a database hiccup must not stop the simulator
             log.exception("order simulator step failed")

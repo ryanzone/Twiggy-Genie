@@ -150,3 +150,6 @@ free database expires after 30 days, too soon for this project. The free web ser
 sleeps after 15 idle minutes and takes about a minute to wake. The order simulator
 pauses while it sleeps. On each start the container runs the migration and the seed,
 both safe to repeat.
+
+The simulator only queries the database while an order is in progress (and once at
+start, in case a restart left one half way). With no orders moving, Neon can suspend.

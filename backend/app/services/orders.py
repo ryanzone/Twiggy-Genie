@@ -1,5 +1,6 @@
 """Preview, place, track, cancel and advance orders."""
 
+import threading
 from collections import Counter
 
 from sqlalchemy import select, update
@@ -28,6 +29,11 @@ NEXT_STATUS = {
 }
 # Cannot cancel once cooking starts.
 CANCELLABLE = ("PLACED", "ACCEPTED")  # not once the kitchen is cooking
+
+
+# Set while an order may need moving. The simulator leaves the database alone otherwise,
+# so a free database can go to sleep.
+orders_waiting = threading.Event()
 
 
 # Show the order and give an approval id.
@@ -75,6 +81,7 @@ def place_order(session: Session, user: User, confirmation_id: str,
         session.add(order)
         empty_cart(cart)
         session.commit()  # the order, the used id and the empty cart, all or nothing
+        orders_waiting.set()
     # Something failed: undo all changes.
     except CommerceError:
         session.rollback()

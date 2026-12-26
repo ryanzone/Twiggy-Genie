@@ -355,3 +355,4 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-26 | Meal time, weather (Open-Meteo) and busy-hour note; click, warning and error sounds; slide-down, tick, bounce and shuffle animations; over-budget warning before ordering | Wrote code and tests | Gave the list |
 | 2026-12-26 | Elastic budget slider, edge rubber band on pages, fade-out ticks, in and out transitions for Preferences and Details | Wrote the code | Asked for the effects |
 | 2026-12-26 | Fixed Genie saying there was no order: order-status questions are answered from the tracking tool, and the model is told the latest order number | Wrote code and tests | Reported the bug |
+| 2026-12-26 | Neon database; the order simulator leaves it alone when no order is in progress | Linked, migrated and wrote the change | Made the Neon project and signed in |
