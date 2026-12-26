@@ -1,4 +1,4 @@
-"""Languages Genie can reply in: one for each city in the dataset, plus English mixes."""
+"""Languages Genie can reply in: English, plus mixes of English and the cities' languages."""
 
 # code -> what we ask the model to write in
 LANGUAGES = {
@@ -8,11 +8,6 @@ LANGUAGES = {
     "kanglish": "Kanglish (Kannada mixed with English, in Latin letters)",
     "tenglish": "Tenglish (Telugu mixed with English, in Latin letters)",
     "minglish": "Minglish (Marathi mixed with English, in Latin letters)",
-    "hi": "Hindi, in Devanagari script",   # Delhi
-    "kn": "Kannada, in Kannada script",    # Bengaluru
-    "mr": "Marathi, in Devanagari script",  # Mumbai and Pune
-    "ta": "Tamil, in Tamil script",        # Chennai
-    "te": "Telugu, in Telugu script",      # Hyderabad
 }
 
 _KEEP = ("Keep restaurant names, dish names, prices, order numbers and the English words "

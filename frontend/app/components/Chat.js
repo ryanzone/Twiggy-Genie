@@ -78,7 +78,10 @@ export default function Chat({ hidden, profile, onProfileChange, onPreferences }
     watchOrders();
   }, [hidden, watchOrders]);
 
-  useEffect(() => setLanguage(localStorage.getItem("language") || "en"), []);
+  useEffect(() => {
+    const saved = localStorage.getItem("language");
+    setLanguage(LANGUAGES.some(([code]) => code === saved) ? saved : "en");
+  }, []);
 
   const dictation = useDictation(voiceOf(language), language, setText, announce);
 

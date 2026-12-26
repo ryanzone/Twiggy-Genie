@@ -7,7 +7,7 @@
 A food-delivery backend (**Twiggy**) exposed through a remote MCP server, and **Genie**, a web
 chat agent that orders through the same tools.
 
-- **Order your way:** type, speak or tap, in English or ten other Indian languages and mixes.
+- **Order your way:** type, speak or tap, in English or five mixes such as Hinglish and Tanglish.
 - **Safe by code:** allergies, diet and the "yes" before an order are enforced in code, not by the model.
 - **Open to any agent:** eight MCP tools over Streamable HTTP.
 
@@ -108,9 +108,13 @@ Nothing is ordered until you say **yes** to the bill.
 
 ### Languages and voice
 
-- **Reply languages:** English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada,
-  Marathi, Tamil and Telugu. Code-written messages are translated by the model with the English
-  underneath. Page labels stay in English.
+| Reply languages | Script | Built-in replies tested live |
+|---|---|---|
+| English | English | ✅ |
+| Hinglish, Tanglish, Kanglish, Tenglish, Minglish | English letters | ✅ |
+
+- **How replies work:** code-written messages are translated by the model, with the English
+  underneath. Page labels stay in English. Start a new chat after switching language.
 - **Yes, no and allergy words** in these languages are checked in code. The word lists are not
   complete and no native speaker has reviewed them.
 - **Microphone:** up to 30 seconds, sent to Groq Whisper; without a key, or if it fails, the

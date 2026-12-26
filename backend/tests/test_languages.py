@@ -47,6 +47,10 @@ def test_every_language_keeps_names_and_yes():
         assert translate_messages(code, "Total ₹92")[-1]["content"] == "Total ₹92"
 
 
+def test_replies_are_offered_in_english_and_five_mixes_only():
+    assert list(LANGUAGES) == ["en", "hinglish", "tanglish", "kanglish", "tenglish", "minglish"]
+
+
 class Translator:
     """Stands in for the model: returns one fixed translation, or fails."""
 
@@ -66,9 +70,9 @@ def localise(language, llm):
 
 
 def test_translation_goes_above_the_english_facts():
-    assert localise("hi", Translator("कुल ₹92")) == "कुल ₹92\n\nTotal ₹92"
+    assert localise("hinglish", Translator("Kul ₹92")) == "Kul ₹92\n\nTotal ₹92"
 
 
 def test_english_is_kept_when_translation_fails():
-    assert localise("hi", Translator()) == "Total ₹92"
+    assert localise("hinglish", Translator()) == "Total ₹92"
     assert localise("en", None) == "Total ₹92"
