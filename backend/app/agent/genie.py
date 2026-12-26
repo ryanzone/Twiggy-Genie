@@ -87,6 +87,7 @@ class Conversation:
     history: list[dict] = field(default_factory=list)
     pending: Pending | None = None
     spending_cap: int | None = None  # "under 300", for this conversation
+    max_eta: int | None = None  # "in 30 minutes", for this conversation
     asked: bool = False  # our last reply was a question
     language: str = "en"  # a code from app/languages.py
     right_now: str = ""  # meal time and weather, for suggestions
@@ -136,6 +137,7 @@ class Turn:
         cap = decide.stated_budget(text)
         if cap:
             conversation.spending_cap = cap
+        conversation.max_eta = decide.stated_minutes(text) or conversation.max_eta
 
         # Is an order waiting for a yes?
         pending, conversation.pending = conversation.pending, None
@@ -221,16 +223,21 @@ class Turn:
             found = [self.seen[i] for i in dict.fromkeys(ids) if i in self.seen]
         except (ValueError, KeyError, TypeError):
             return False, "send dish_ids, a list of ids from get_menu"
-        limit = self.conversation.spending_cap or self.budget
+        cap, max_eta = self.conversation.spending_cap, self.conversation.max_eta
+        limit = cap or self.budget
         self.choices = [{
             "dish_id": dish["id"], "name": dish["name"], "restaurant": menu["name"],
             "price": dish["price"], "eta_minutes": dish["eta_minutes"],
             "max_quantity": max(1, min(limit // dish["price"], MOST_PORTIONS)) if limit
                             else MOST_PORTIONS,
             "over_budget": bool(limit and dish["price"] > limit),
-        } for menu, dish in found if not dish.get("blocked_reason")][:3]
+        } for menu, dish in found if not dish.get("blocked_reason")
+            # What the user asked for this time is checked here, not left to the model.
+            and not (cap and dish["price"] > cap)
+            and not (max_eta and dish["eta_minutes"] > max_eta)][:3]
         if not self.choices:
-            return False, "none of those can be ordered; look up other dishes"
+            return False, ("none of those can be ordered within the user's diet, price and "
+                           "time limits; look up other dishes")
         return True, "shown"
 
     # Put a message the code wrote into the user's language.
@@ -275,6 +282,8 @@ class Turn:
             notes.append(conversation.latest_order)
         if conversation.spending_cap:
             notes.append(f"The user wants the total under {conversation.spending_cap} rupees.")
+        if conversation.max_eta:
+            notes.append(f"The user wants it within {conversation.max_eta} minutes.")
         if conversation.language != "en":
             notes.append(reply_note(conversation.language))
         if conversation.asked:
@@ -343,6 +352,8 @@ class Turn:
         if choosing:  # it searched and searched: usually nothing fits
             limit = conversation.spending_cap or self.budget
             within = f" under ₹{limit:,}" if limit else ""
+            if conversation.max_eta:
+                within += f" within {conversation.max_eta} minutes"
             answer = (f"I could not find a match{within} for your diet and allergies. "
                       "Try another dish, or change your budget in Preferences.")
         self.remember(new, answer)
@@ -396,6 +407,9 @@ class Turn:
         lines += [f"• {i['quantity']} × {i['name']}: ₹{i['line_total']:,}" for i in cart["items"]]
         lines.append(f"Total ₹{cart['total']:,}, about {cart['eta_minutes']} minutes "
                      f"to {preview['address']}.")
+        max_eta = self.conversation.max_eta
+        if max_eta and cart["eta_minutes"] > max_eta:
+            lines.append(f"Note: this is longer than the {max_eta} minutes you asked for.")
         cap = self.conversation.spending_cap
         if cap and cart["total"] > cap:
             lines.append(f"Note: this is over the ₹{cap:,} you asked for.")

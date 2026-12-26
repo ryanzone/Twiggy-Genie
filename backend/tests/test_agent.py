@@ -180,6 +180,31 @@ def test_over_the_stated_budget_is_called_out(client, llm, auth):
     assert "over the ₹150" in reply(events)
 
 
+def test_buttons_leave_out_dishes_over_the_stated_time_and_price(client, llm, auth, session):
+    def dish(id, price, prep):
+        return Dish(id=id, restaurant_id="R1", name=f"Dish {id}", veg_type="veg",
+                    jain_friendly=True, spice_level=3, allergens=[], price=price,
+                    prep_minutes=prep, rating=4.0)
+
+    session.add_all([dish("D4", 100, 60), dish("D5", 100, 10)])
+    session.commit()
+    llm.script = [[("get_menu", {"restaurant_id": "R1"})],
+                  [("show_choices", {"dish_ids": ["D1", "D4", "D5"]})]]
+
+    events = say(client, auth, "I want noodles under 150 in 30 minutes")
+
+    [options] = [e["options"] for e in events if e["type"] == "options"]
+    assert [o["dish_id"] for o in options] == ["D5"]  # D1 costs too much, D4 is too slow
+
+
+def test_a_bill_slower_than_the_stated_time_is_called_out(client, llm, auth):
+    llm.script = [[("add_to_cart", {"dish_id": "D1"})], [("preview_order", {})]]
+
+    events = say(client, auth, "order dish D1 in 5 minutes")
+
+    assert "longer than the 5 minutes" in reply(events)
+
+
 def test_a_model_stuck_in_a_loop_is_stopped(client, llm, auth):
     llm.script = [[("view_cart", {})]] * 20
 

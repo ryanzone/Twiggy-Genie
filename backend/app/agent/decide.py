@@ -190,4 +190,18 @@ def stated_budget(text: str) -> int | None:
         r"(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})+|\d{2,6})\b"
         # Not money if a unit follows, even after a range like "45-60".
         r"(?!(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min|km|kilomet|hour|hr))", text.lower())
+    if not match:  # Hindi and Tamil put the words after the number: "300 ke andar"
+        match = re.search(
+            r"(\d{1,3}(?:,\d{2,3})+|\d{2,6})\s*(?:rupees?\s*|rs\.?\s*|ரூபாய்)?"
+            r"(?:ke andar|से कम|के अंदर|se kam|க்குள்|kulla\b)", text.lower())
     return int(match[1].replace(",", "")) if match else None
+
+
+# Find a time limit like "in 30 minutes".
+def stated_minutes(text: str) -> int | None:
+    """The longest wait asked for. "It has been 40 minutes" is not a limit."""
+    lower = text.lower()
+    match = (re.search(r"\b(?:in|within|under|less than)\s+(\d{1,3})\s*min", lower)
+             or re.search(r"(\d{1,3})\s*(?:(?:minutes?|mins?|मिनट)\s*(?:mein\b|me\b|ke andar|में|के अंदर)"
+                          r"|நிமிட|nimish)", lower))
+    return int(match[1]) if match else None

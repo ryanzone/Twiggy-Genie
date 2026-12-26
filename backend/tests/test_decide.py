@@ -148,3 +148,21 @@ def test_wanting_food_offers_choices_but_a_command_does_not():
 @pytest.mark.parametrize("text", ["I'll have the paneer biryani", "get me a dosa", "I\u2019ll take idli"])
 def test_saying_you_will_have_it_is_an_order(text):
     assert not decide.wants_choices(text)
+
+
+# The same limits, said in other languages.
+@pytest.mark.parametrize("text, cap", [
+    ("kuch teekha, ₹300 ke andar", 300), ("300 rupees ke andar", 300),
+    ("₹300க்குள்", 300), ("₹300 kulla venum", 300), ("30 minute ke andar", None),
+])
+def test_stated_budget_in_other_languages(text, cap):
+    assert decide.stated_budget(text) == cap
+
+
+@pytest.mark.parametrize("text, minutes", [
+    ("that arrives in 30 minutes", 30), ("within 45 mins", 45), ("under 20 min", 20),
+    ("30 minute mein chahiye", 30), ("30 நிமிடங்களில்", 30), ("30 nimishathula", 30),
+    ("under 300", None), ("it has been 40 minutes, where is my order", None),
+])
+def test_stated_minutes(text, minutes):
+    assert decide.stated_minutes(text) == minutes
