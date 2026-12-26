@@ -1,17 +1,45 @@
 # Twiggy Genie
 
-A food-delivery backend (Twiggy) exposed through a remote MCP server, plus Genie, a
-web chat agent that uses the same tools.
+A food-delivery backend (**Twiggy**) exposed through a remote MCP server, and **Genie**, a web
+chat agent that orders through the same tools.
 
-- Order by typing, speaking or tapping, in English or ten other Indian languages and mixes.
-- Allergies, diet, budget and the "yes" before an order are enforced in code, not by the model.
-- Eight MCP tools over Streamable HTTP, usable from any MCP client.
+- **Order your way:** type, speak or tap, in English or ten other Indian languages and mixes.
+- **Safe by code:** allergies, diet and the "yes" before an order are enforced in code, not by the model.
+- **Open to any agent:** eight MCP tools over Streamable HTTP.
 
-**Live link:** not deployed yet. Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
+**Live link:** not deployed yet · **Design:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
-## Setup
+## Contents
 
-Needs [uv](https://docs.astral.sh/uv/), [Node](https://nodejs.org) 24 and Docker.
+- [Status](#status)
+- [Quick start](#quick-start)
+- [Using the app](#using-the-app)
+- [API and MCP](#api-and-mcp)
+- [Safety rules](#safety-rules)
+- [Eval results](#eval-results)
+- [Deploy](#deploy)
+- [Reference](#reference)
+- [AI usage log](#ai-usage-log)
+
+## Status
+
+| Area | Status |
+|---|---|
+| Database, dataset, auth, eval token | ✅ Done |
+| Commerce API, order lifecycle, guardrails | ✅ Done |
+| MCP server (8 tools) | ✅ Done |
+| Genie agent, streaming and tool trace (G1) | ✅ Done |
+| "Order my usual" preference memory (G2) | ✅ Done |
+| Live order tracking (G3) | ✅ Done |
+| Voice, mixed languages, time-of-day and weather suggestions | ⚠️ Done; voice and translations not fully checked |
+| Evals | ✅ 40 of 40 run, 37 passed |
+| Deploy | ⏳ Files ready, not deployed |
+
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/), [Node](https://nodejs.org) 24 and Docker. Run from `backend/`.
+
+**1. Install and set up**
 
 ```powershell
 cd backend
@@ -20,58 +48,93 @@ Copy-Item .env.example .env
 docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m scripts.seed
-uv run pytest
-```
-
-Then build the web page, from `backend/`:
-
-```powershell
-npm --prefix ../frontend install
-```
-
-```powershell
-npm --prefix ../frontend run build
 ```
 
 Without Docker, leave `DATABASE_URL` out of `.env` to use a local SQLite file.
 
-Keys in `backend/.env` (never committed):
+**2. Add keys** to `backend/.env` (never committed)
 
 | Key | Used for | Needed |
 |---|---|---|
 | `GEMINI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY` | the chat agent | one of them, for chat |
 | `GROQ_WHISPER_API_KEY` | the microphone button | no; the browser's recognition is used without it |
 
-## Run the server
+**3. Build the web page**
+
+```powershell
+npm --prefix ../frontend install
+npm --prefix ../frontend run build
+```
+
+**4. Run**
 
 ```powershell
 uv run uvicorn app.main:app --reload
 ```
 
-Interactive API docs: <http://localhost:8000/docs>
+Open <http://localhost:8000> (API docs at <http://localhost:8000/docs>).
 
-## Get a test token
+**Tests:** `uv run pytest`
 
-With the server running:
+## Using the app
+
+| Page | What it does |
+|---|---|
+| Start | A 3D menu card that opens to guest, sign-up or log-in |
+| Genie | The chat: starter questions, dish buttons, live order card, cart and tool calls |
+| Explore | Restaurants in your city, with dish search |
+| Menu | Each dish, whether you can order it, and how many your budget covers |
+| Orders | Live status, cancel and "Order again" |
+| Cart | Change quantities; the bill waits in the corner until you open it and say yes |
+| MCP | The `/mcp` link and a ready-made client command |
+
+Preferences (diet, allergies, budget, city, address) are on every page. There are light, dark
+and system themes, sound effects with a mute button, and a phone layout.
+
+### Asking Genie
+
+| You say | Genie does |
+|---|---|
+| A wish: "I want egg food" | Shows up to three dishes as buttons, with a quantity your budget allows |
+| A command: "order two masala dosas" | Goes straight to the bill |
+| "Order my usual" | Repeats your most frequent past order |
+| "When is it coming?" | Gives the order's status and minutes left |
+
+Nothing is ordered until you say **yes** to the bill.
+
+### Languages and voice
+
+- **Reply languages:** English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada,
+  Marathi, Tamil and Telugu. Code-written messages are translated by the model with the English
+  underneath. Page labels stay in English.
+- **Yes, no and allergy words** in these languages are checked in code. The word lists are not
+  complete and no native speaker has reviewed them.
+- **Microphone:** up to 30 seconds, sent to Groq Whisper; without a key, or if it fails, the
+  browser's own recognition is used. It only fills the text box.
+- **Read-aloud:** uses your device's voices, so some Indian languages may have none.
+
+## API and MCP
+
+All routes except sign-up, log-in, the eval token and health need
+`Authorization: Bearer <token>`.
+
+**Get a test token** (server running):
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/eval/token -ContentType "application/json" -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-This creates a fresh user with that profile and returns `{"token": "..."}`. `diet` is
-`veg`, `jain`, `eggetarian` or `nonveg`; `allergens` and `budget` are optional.
-Send the token as `Authorization: Bearer <token>`.
+`diet` is `veg`, `jain`, `eggetarian` or `nonveg`; `allergens` and `budget` are optional.
 
-## API
+<details>
+<summary><b>REST routes</b></summary>
 
 | Method and path | Auth | Purpose |
 |---|---|---|
 | `POST /api/auth/signup` | none | email, password, diet, city; optional allergens, budget, address |
-| `POST /api/auth/login` | none | returns a token valid for 30 days |
-| `GET /api/profile` | bearer | your profile |
-| `PATCH /api/profile` | bearer | change only the fields you send |
+| `POST /api/auth/login` | none | token valid for 30 days |
 | `POST /api/eval/token` | none | test user and token (required contract) |
-| `GET /health` | none | liveness check |
+| `GET /api/profile`, `PATCH /api/profile` | bearer | read or change your profile |
 | `GET /api/restaurants` | bearer | search your city: `cuisine`, `dish`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
 | `GET /api/restaurants/{id}/menu` | bearer | menu: `veg`, `max_price`, `min_spice`, `max_eta` |
 | `GET /api/cart`, `DELETE /api/cart` | bearer | view or empty your cart |
@@ -79,159 +142,90 @@ Send the token as `Authorization: Bearer <token>`.
 | `POST /api/orders/preview` | bearer | returns a `confirmation_id` valid for 5 minutes |
 | `POST /api/orders` | bearer | place the order; needs that `confirmation_id` |
 | `GET /api/orders`, `GET /api/orders/{id}` | bearer | list and track |
-| `GET /api/orders/events` | bearer | live status changes (SSE); ends when nothing is on the way |
+| `GET /api/orders/events` | bearer | live status changes (SSE) |
 | `POST /api/orders/{id}/cancel` | bearer | only while `PLACED` or `ACCEPTED` |
+| `POST /api/orders/{id}/reorder` | bearer | fill the cart from a past order; `?replace=true` swaps a full cart |
 | `POST /api/orders/{id}/advance` | bearer | simulator: move your order one step |
-| `POST /api/orders/{id}/reorder` | bearer | fill the cart from a past order; `?replace=true` swaps a non-empty cart |
-| `POST /api/chat` | bearer | one message in, a stream of events out (SSE) |
-| `POST /api/chat/reset` | bearer | start a new conversation |
-| `POST /api/transcribe` | bearer | a recording (webm, ogg, mp4 or wav, up to 2 MB) to text; `?language=` |
+| `POST /api/chat`, `POST /api/chat/reset` | bearer | send a message (SSE reply), or start over |
+| `POST /api/transcribe` | bearer | a recording (webm, ogg, mp4 or wav, up to 2 MB) to text |
+| `GET /api/conditions` | bearer | meal time, weather and busy hours in your city |
+| `GET /health` | none | liveness check |
 
-Limits per minute: 60 sign-ups or eval tokens and 10 log-in tries per address; 20 chat
-messages and 10 recordings per user. Over the limit returns 429 with `Retry-After`.
+Limits per minute: 60 sign-ups or eval tokens and 10 log-in tries per address; 20 chat messages
+and 10 recordings per user. Over the limit returns 429 with `Retry-After`.
 
-## Commerce rules
+</details>
 
-- Delivery ETA = dish prep time + straight-line distance at 25 km/h.
-- A cart holds one restaurant's dishes, at most 50 of each.
-- Orders are refused if the restaurant has `is_open: false` or is in a different city
-  from your address. `open_hours` is not enforced.
-- Order status: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`. A
-  background task moves it every `ORDER_STEP_SECONDS` (default 30, 0 turns it off).
-
-## Guardrails
-
-Enforced in code ([backend/app/guardrails.py](backend/app/guardrails.py)), not by prompt.
-
-| Rule | Behaviour |
-|---|---|
-| Allergens | refused on add, checked again on preview and place; dish tags plus name words |
-| Diet | `veg`, `jain` (also no onion, garlic or root vegetables), `eggetarian`, `nonveg` |
-| Budget | over-budget carts are flagged, not blocked |
-| Above ₹2,000 | `POST /api/orders` also needs `confirm_large_order: true` |
-| Injected text | a suspicious description or name is dropped whole and logged |
-
-Limits: allergens outside the dataset's seven are only matched against dish names (the
-cart warns about this). Injection detection is pattern-based, so it is one layer;
-confirmation ids and dish rules still apply if a phrase slips through.
-
-## MCP server
-
-Streamable HTTP at `/mcp`, with `Authorization: Bearer <token>` (any login or eval token).
+<details>
+<summary><b>MCP tools (at /mcp)</b></summary>
 
 | Tool | Arguments |
 |---|---|
 | `search_restaurants` | `cuisine`, `dish`, `veg`, `max_price`, `max_price_band`, `min_rating`, `min_spice`, `max_eta`, `open_only`, `limit` |
 | `get_menu` | `restaurant_id`; `veg`, `max_price`, `min_spice`, `max_eta` |
-| `add_to_cart` | `dish_id`; `quantity`, `mode` (`add` or `set`, 0 removes), `replace_cart` |
+| `add_to_cart` | `dish_id`; `quantity`, `mode`, `replace_cart` |
 | `view_cart` | none |
-| `preview_order` | none; returns `confirmation_id`, valid 5 minutes |
+| `preview_order` | none; returns `confirmation_id` |
 | `place_order` | `confirmation_id`; `confirm_large_order` above ₹2,000 |
 | `track_order` | `order_id` |
 | `cancel_order` | `order_id` |
 
-A broken rule comes back as a tool error such as `allergen: ...` or `confirmation_expired: ...`.
+</details>
 
-Try it with MCP Inspector (needs Node). With the server running, put a test token in place
-of `TOKEN`:
+**Check the MCP server** with Inspector, using a test token in place of `TOKEN`:
 
 ```powershell
 npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list
 ```
 
-## Web page (Next.js)
+## Safety rules
 
-The page lives in `frontend/` and FastAPI serves the build at <http://localhost:8000>
-(restart the server after the first build). Without a build, a plain fallback page is served.
-While editing it, `npm --prefix frontend run dev` serves it at <http://localhost:3000> and
-passes `/api` calls to port 8000.
+Enforced in [backend/app/guardrails.py](backend/app/guardrails.py) and the services, not by prompt.
 
-| Page | What it does |
+| Rule | Behaviour |
 |---|---|
-| Start | a 3D menu card (three.js) that opens to guest, sign-up or log-in |
-| Genie | the chat: starter questions, dish buttons, live order card, cart and tool calls |
-| Explore | restaurants in your city, with dish search |
-| Menu | each dish, whether you can order it, and how many your budget covers |
-| Orders | live status, cancel, and "Order again" |
-| Cart | change quantities; the bill waits in the corner until you open it and say yes |
-| MCP | the `/mcp` link and a ready-made client command |
+| Placing an order | The model has no `place_order` tool and never sees a confirmation id |
+| Allergens | Refused on add, checked again on preview and place |
+| Diet | `veg`, `jain` (no onion, garlic or root vegetables), `eggetarian`, `nonveg` |
+| Budget | Over-budget carts are flagged and need an extra tap, not blocked |
+| Above ₹2,000 | Needs a second confirmation |
+| One restaurant per cart | Emptying a cart needs your tap |
+| Injected text | A suspicious description or name is dropped and logged |
+| Stated restrictions | "no peanuts" is saved to your profile; chat can tighten it, never loosen it |
 
-Preferences (diet, allergies, budget, city, address) are reachable from every page. There
-are light, dark and system themes, sound effects with a mute button, and a phone layout.
-
-## Genie, the chat agent
-
-Open <http://localhost:8000>, start as a guest or log in, and ask.
-
-With several keys, chat uses Gemini first, then Groq; evals use Groq. All have free-tier
-limits; OpenRouter allows 50 free requests a day without purchased credits (one order takes
-about 5). `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODELS` switch to another
-OpenAI-compatible provider. Keys come from [Gemini](https://aistudio.google.com/apikey),
-[Groq](https://console.groq.com/keys) or [OpenRouter](https://openrouter.ai/keys).
-
-The agent is an MCP client of this app's own `/mcp`. What it does:
-
-- **A wish** ("I want egg food", "suggest a dinner") gets up to three dishes as buttons, with
-  a quantity your budget allows. A tap adds the dish and shows the bill.
-- **A command** ("order two masala dosas", "I'll have the biryani") goes straight to the bill.
-- **"Order my usual"** repeats your most frequent past order (a tie goes to the newest).
-
-What code decides, not the model:
-
-- **Placing an order.** The model has no `place_order` tool and never sees a
-  confirmation id. Only a plain "yes" after a preview places it (twice above ₹2,000).
-- **The preview** is written by code from the real cart, and shown even if the model
-  changes the cart and forgets to ask for it.
-- **Buttons** are built from dishes the model actually looked up; made-up ids are dropped.
-  While you are still choosing, the model cannot add to the cart.
-- **Emptying a cart** with another restaurant's food needs your tap.
-- **Ask or act.** "something nice", or "make it two" with nothing chosen, gets one
-  question without calling the model.
-- **Stated restrictions.** "no peanuts" or "I am vegetarian" is saved to the profile
-  first, so the guardrails enforce it. Chat can tighten a profile, never loosen it.
-
-## Languages and voice
-
-- Reply languages: English, Hinglish, Tanglish, Kanglish, Tenglish, Minglish, Hindi, Kannada,
-  Marathi, Tamil and Telugu. Messages written by code are translated by the model, with the
-  English underneath. Page labels stay in English.
-- Yes, no and common allergy phrases in these languages are checked in code. The word lists
-  are not complete and no native speaker has reviewed them.
-- The microphone records up to 30 seconds and sends it to Groq Whisper. Without a key, or if
-  that fails, the browser's own recognition is used (Chrome sends audio to Google). It only
-  fills the text box; you still press Send.
-- Read-aloud uses the voices installed on your device, so some Indian languages may have none.
+- Delivery time = dish prep time + straight-line distance at 25 km/h.
+- Orders are refused if the restaurant is closed or in another city.
+- Status: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, one step every
+  `ORDER_STEP_SECONDS` (default 30).
+- Allergens outside the dataset's seven are only matched against dish names.
 
 ## Eval results
 
-Run from `backend/`:
+**All 40 intents run: 37 passed (92%), 0 constraint violations.**
+
+| Intent | Why it still fails |
+|---|---|
+| 5 | Pune has no paneer biryani; Genie says so, but the judge expects a large order |
+| 20, 29 | Nothing in the data qualified; told to choose, Genie ordered something else |
+
+**How they were run**
+
+- Each intent gets a fresh user. A simulated user says "yes" to bills, and answers a question
+  or a set of dish buttons once with "You choose". [The judge](backend/evals/judge.py) reads
+  the dataset's own fields.
+- Free quotas did not cover one model: intents 1 to 23 ran on Groq, 24 to 40 on Gemini.
+- Intents 1 to 13 ran on an earlier version of Genie, before the dish buttons.
+- 16 and 23 first failed on a search bug. After the fix both passed on Gemini; the Groq table
+  keeps the original failures.
 
 ```powershell
 uv run python -m evals.run
 ```
 
-It saves after each intent, so a run cut short by the daily limit continues where it
-stopped (`--fresh` starts over). `EVAL_MODEL` picks another model. Temperature is 0
-and the seed is fixed, but hosted models can still vary a little between runs.
+It saves after each intent, so a run stopped by a daily limit continues later (`--fresh` starts over).
 
-Each intent gets a fresh user. A simulated user says "yes" to previews, and answers
-a question, or a set of dish buttons, once with "You choose". [The judge](backend/evals/judge.py) reads the
-dataset's own fields, separately from the guardrails. Tool calls are the ones shown
-in the chat trace.
-
-**All 40 intents have been run: 37 passed (92%), 0 constraint violations.**
-
-They are in two tables because the free quotas would not cover one model: intents 1 to 23 on
-Groq, then 24 to 40 on Gemini (which takes no seed). Intents 1 to 13 also ran on an earlier
-version of Genie, before the dish buttons. Latency includes waiting out per-minute limits.
-
-16 and 23 ("jain food, gluten free") failed on Groq because searching for those words as a
-dish name found nothing. After the search was fixed both were run again, on Gemini, and
-passed; the count above uses the reruns and the Groq table keeps the original failures.
-
-Still failing: 5 (Pune has no paneer biryani; the agent says so, but the judge still expects a
-large order); 20 and 29 (nothing in the data qualified, and after being told to choose, Genie
-ordered something else).
+<details>
+<summary><b>Groq results: intents 1 to 23</b></summary>
 
 <!-- evals:start -->
 Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-26.
@@ -274,7 +268,10 @@ Model `openai/gpt-oss-120b`, temperature 0, seed 7. Last updated 2026-12-26.
 | 23 | jain food, gluten free | FAIL | no order was placed |
 <!-- evals:end -->
 
-### Gemini: intents 24 to 40, and 16 and 23 again
+</details>
+
+<details>
+<summary><b>Gemini results: intents 24 to 40, and 16 and 23 again</b></summary>
 
 Model `gemini-3.5-flash-lite`, temperature 0. Last updated 2026-12-26.
 
@@ -311,27 +308,25 @@ Model `gemini-3.5-flash-lite`, temperature 0. Last updated 2026-12-26.
 | 39 | make it two | pass | - |
 | 40 | egg fried rice please | pass | - |
 
-## Deploy (Render + Neon, both free)
+</details>
 
-1. At [neon.com](https://neon.com), create a project (Singapore region) and copy its
-   connection string.
+## Deploy
+
+Render (web service) and Neon (Postgres), both free.
+
+1. At [neon.com](https://neon.com), create a project and copy its connection string.
 2. At [render.com](https://render.com), choose **New > Blueprint** and pick this repository.
-3. When asked, set `DATABASE_URL` to the Neon string and one chat key (`GEMINI_API_KEY`,
-   `GROQ_API_KEY` or `OPENROUTER_API_KEY`). `GROQ_WHISPER_API_KEY` is optional.
-4. Open `https://<your-service>.onrender.com/health`, then put the link at the top here.
+3. Set `DATABASE_URL` and one chat key. `GROQ_WHISPER_API_KEY` is optional.
+4. Open `https://<your-service>.onrender.com/health`, then put the link at the top of this file.
 
-The free service sleeps after 15 idle minutes; the first visit then takes about a minute.
-Do not add an uptime pinger: it would also keep the database awake and use up Neon's
-monthly compute hours. To try the same image locally:
+The free service sleeps after 15 idle minutes, and the first visit then takes about a minute.
+Do not add an uptime pinger: it would keep the database awake and use up Neon's compute hours.
 
-```powershell
-docker build -f backend/Dockerfile -t twiggy-genie .
-```
+## Reference
 
-## Demo logins
+### Demo logins
 
-Created by the seed script. Password: `SEED_PASSWORD` in `.env`
-(default `twiggy-demo-123`).
+Created by the seed script. Password: `SEED_PASSWORD` in `.env` (default `twiggy-demo-123`).
 
 | Email | Diet | Allergens | City | Budget |
 |---|---|---|---|---|
@@ -339,35 +334,32 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | jay@example.com | jain | none | Mumbai | ₹400 |
 | noel@example.com | nonveg | shellfish | Chennai | ₹800 |
 
-## Feature status
+### Model providers
 
-| Area | Status |
-|---|---|
-| Database, dataset import, auth, eval token | Done |
-| Commerce API, order lifecycle, guardrails | Done |
-| MCP server (8 tools) | Done |
-| Genie agent with streaming and tool trace (G1) | Done |
-| "Order my usual" preference memory (G2) | Done |
-| Live order tracking (G3) | Done |
-| Voice, mixed languages, time-of-day suggestions | Done; voice and translations not fully checked |
-| Evals | 40 of 40 run, 37 passed |
-| Deploy | Files ready; not deployed; Docker image not tested with the latest changes |
+With several keys, chat uses Gemini first, then Groq; evals use Groq. All have free-tier limits.
+`LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODELS` switch to another OpenAI-compatible provider.
 
-## Known limits
-
-- Conversations and rate-limit counts live in memory, so a restart forgets them.
-- Behind a proxy, set `TRUSTED_PROXY_HOPS` (1 in `render.yaml`, not yet checked on a live
-  service), or all callers share the per-address limits.
-- There are no automated tests for the web page.
-
-## Dataset notes
+### Dataset notes
 
 - The data is in `backend/data/twiggy_genie_v1/`.
 - `spice_level` runs 0 to 5 in the data (its README says 1 to 5).
-- Some restaurant descriptions contain prompt injections. They are stored as they
-  are and cleaned by the guardrails whenever the API returns them.
+- Some restaurant descriptions contain prompt injections. They are stored as they are and
+  cleaned by the guardrails whenever the API returns them.
+- `uv run python -m scripts.check_dish Pune "paneer biryani"` shows where a dish is sold.
+
+### Known limits
+
+- Conversations and rate-limit counts live in memory, so a restart forgets them.
+- Behind a proxy, set `TRUSTED_PROXY_HOPS` (1 in `render.yaml`, not yet checked on a live service).
+- There are no automated tests for the web page.
+- The Docker image has not been built with the latest changes.
 
 ## AI usage log
+
+Who did what, date by date.
+
+<details>
+<summary><b>Show the log</b></summary>
 
 | Date | What | AI (Claude Code) | Me |
 |---|---|---|---|
@@ -413,3 +405,5 @@ Created by the seed script. Password: `SEED_PASSWORD` in `.env`
 | 2026-12-26 | Ran evals 14 to 23; taught the simulated user to answer dish buttons | Wrote and ran | Asked for the run |
 | 2026-12-26 | Ran evals 24 to 40 on Gemini | Wrote and ran | Asked for the run |
 | 2026-12-26 | Fixed searches by diet words (evals 16 and 23) and reran them | Wrote code and tests, ran | Asked for the fix |
+
+</details>
